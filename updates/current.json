@@ -3246,8 +3246,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 215132,
-      "sha256": "c682af9adc268333ddacc0e8afa45d0a708e5301f00840b563e7e5da6ccf5411"
+      "bytes": 215150,
+      "sha256": "105ebdfcaedbd8083989c299e0610c0303e92d7f1a86ed3543e49fcfc25b42d6"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",
@@ -3334,10 +3334,10 @@
       "sha256": "04bbadbf05ce198cc7cc2cae703463de03e227f3768abc545b3dae89c0b64d54"
     },
     {
-      "path": "updates/rna_microglia_20261017/atlas/te_concordance.js",
       "http_path": "/full_workflow_20261014/atlas_preview/te_concordance.js",
-      "bytes": 12505,
-      "sha256": "4289614a52dcb772e3903a44299318eddf789556294a9a7f9cfda9c33414e27e"
+      "path": "updates/rna_microglia_20261017/atlas/te_concordance.js",
+      "bytes": 17782,
+      "sha256": "3f2f5a48a80f30893d60dec69de9191c5ab9a05ce5abb60eaf5f23294df0b36b"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/te_group_trends.js",
@@ -3380,6 +3380,12 @@
       "path": "updates/rna_microglia_20261017/atlas/downloads/Microglia_condition_themed_RNA_ATAC_dotplots.pdf",
       "bytes": 277095,
       "sha256": "36a6a8d8045f8527f46e3e5527edc4d87fefc2797792db961cfc829ffa68807e"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/C1_C5_ATAC_cluster_foldchanges.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/C1_C5_ATAC_cluster_foldchanges.tsv",
+      "bytes": 808,
+      "sha256": "1d0e227f11da3ec55f87cf402310743782861f386017ce7a9e3d025b4e0a1046"
     }
   ]
 }
