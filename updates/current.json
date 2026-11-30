@@ -3246,8 +3246,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 215150,
-      "sha256": "105ebdfcaedbd8083989c299e0610c0303e92d7f1a86ed3543e49fcfc25b42d6"
+      "bytes": 215151,
+      "sha256": "0da0cb21d6007393d89cacffa7ebad2fee799e6118ef91ba98cd1e5172e0c34c"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",
@@ -3336,8 +3336,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/te_concordance.js",
       "path": "updates/rna_microglia_20261017/atlas/te_concordance.js",
-      "bytes": 17782,
-      "sha256": "3f2f5a48a80f30893d60dec69de9191c5ab9a05ce5abb60eaf5f23294df0b36b"
+      "bytes": 20764,
+      "sha256": "b13f733c34e44e89c30ca7905fad7594120ef6e4ce702e5450787d2d170e4c83"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/te_group_trends.js",
@@ -3386,6 +3386,30 @@
       "path": "updates/rna_microglia_20261017/atlas/downloads/C1_C5_ATAC_cluster_foldchanges.tsv",
       "bytes": 808,
       "sha256": "1d0e227f11da3ec55f87cf402310743782861f386017ce7a9e3d025b4e0a1046"
+    },
+    {
+      "path": "updates/rna_microglia_20261017/atlas/downloads/C1_C5_mouse_ATAC_foldchange_boxplots.png",
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/C1_C5_mouse_ATAC_foldchange_boxplots.png",
+      "bytes": 174927,
+      "sha256": "192fab3730c479ce141d334b5a5d9f169031382ce1edc64ddb760ac480149392"
+    },
+    {
+      "path": "updates/rna_microglia_20261017/atlas/downloads/C1_C5_mouse_ATAC_foldchange_boxplots.pdf",
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/C1_C5_mouse_ATAC_foldchange_boxplots.pdf",
+      "bytes": 31645,
+      "sha256": "22be86dfba3d342bd75f33c7d13420cd827a253c1676dc4e096992b737084c85"
+    },
+    {
+      "path": "updates/rna_microglia_20261017/atlas/downloads/C1_C5_mouse_ATAC_mouse_values.tsv",
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/C1_C5_mouse_ATAC_mouse_values.tsv",
+      "bytes": 4228,
+      "sha256": "2f954f97f1f8b070e07f956450cbe22d251d6416e75fd300f9f8944072caea01"
+    },
+    {
+      "path": "updates/rna_microglia_20261017/atlas/downloads/C1_C5_mouse_ATAC_tests.tsv",
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/C1_C5_mouse_ATAC_tests.tsv",
+      "bytes": 1775,
+      "sha256": "f5d1e6f295b83138ab5c31b31f11082ae635c26e1b14ad0cf1bafd81838203de"
     }
   ]
 }
