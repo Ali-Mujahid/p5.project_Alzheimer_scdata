@@ -3372,8 +3372,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 216175,
-      "sha256": "1d51d7c4ebcbcd74167b180edd68b5ddc7f4dbe1bd0376b52f23427d5803add7"
+      "bytes": 216463,
+      "sha256": "c7436314d62e1bb630abf5711d0f793b05e0a41e2e21f4b8c82da8a10919f30e"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",
@@ -3420,8 +3420,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_pools.js",
       "path": "updates/rna_microglia_20261017/atlas/microglia_pools.js",
-      "bytes": 14251,
-      "sha256": "83f635f24f570df3d3583ff12afee248993be327d9fd4741801e14dec1703df1"
+      "bytes": 19737,
+      "sha256": "0490593d38fa8c0ff163fad0b4cbbf4d61e50e68bfa878e78306f853a1258d74"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signal_data.json.gz",
@@ -3438,20 +3438,20 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signals.css",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signals.css",
-      "bytes": 3231,
-      "sha256": "c04138492fe81b7e04b84a6fcb44dfd202ab982a98f6401d554caf8c8fbdf9b0"
+      "bytes": 3557,
+      "sha256": "de35938b1bfc3bbc80e9bc8084db346023d50c7b6a3919fc2387dfd41b96aed0"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signals.html",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signals.html",
-      "bytes": 6482,
-      "sha256": "45581f9dcd041a35cdacb8b7a9284626237e78481b66ef1bfd546e5572f663ba"
+      "bytes": 7031,
+      "sha256": "76c3eef758b00434e2b42eec915c484fc831e54d0b82203791132573b8fa8ea1"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signals.js",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signals.js",
-      "bytes": 24513,
-      "sha256": "40d8aa770980c1754b180b7ee4411a38214ad1eaf11143bcf7990d0b6e5ead39"
+      "bytes": 24528,
+      "sha256": "ae730896ca91a81531c5b0658224bd4cacffec8c0d3c3648fa9fefcd18552e90"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_windows.f32.gz",

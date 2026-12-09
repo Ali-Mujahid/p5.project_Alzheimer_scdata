@@ -2,6 +2,7 @@
 window.MicrogliaPools=(()=>{
  const $=id=>document.getElementById(id),G=['WT_3mo','WT_21mo','5xFAD_3mo'],axes=['RNA','ATAC'];
  const title=k=>k.replaceAll('_',' '),groups=['Higher in both','Lower in both','Opposite directions','Tied in either'],det=['Both assays','RNA only','ATAC only','Neither'];
+ let exportingList=false;
  let S,M,task,version=0,dirty=true,last=null,onchange,onreset,format,nCache=new Map();
  function e(tag,p,text){const n=document.createElement(tag);if(text)n.textContent=text;if(p)p.appendChild(n);return n}
  async function readGzip(file){
@@ -26,13 +27,15 @@ window.MicrogliaPools=(()=>{
    $('poolChrom').oninput=()=>{if($('poolChrom').value==='all'&&$('poolDisplay').value==='tracks')$('poolDisplay').value='effect';options();invalidate()};
    const btn=e('button',host,'Apply populations');btn.type='button';btn.id='poolApply';btn.onclick=()=>apply().catch(err=>failure(err));
    const dl=e('button',host,'Download selection TSV.gz');dl.type='button';dl.id='poolTsv';dl.onclick=()=>download().catch(err=>failure(err));dl.disabled=true;
+   if(new URLSearchParams(location.search).get('feature')==='copy')$('poolUnit').value='copy';
+   initCopyLists();
    const note=e('p',host);note.id='poolNote';note.setAttribute('role','status');options()
   })().catch(err=>{task=null;throw err});await task;
  }
  function select(host,id,label,options){const l=e('label',host,label);const s=e('select',l);s.id=id;for(const [v,t] of options)s.add(new Option(t,v));return s}
  function options(){$('poolChrom').parentElement.hidden=$('poolUnit').value==='subfamily'}
  function failure(err){$('poolNote').textContent=err.message;$('poolApply').disabled=false}
- function invalidate(){dirty=true;version++;$('poolNote').textContent='Selections changed. Apply populations to calculate this comparison.';$('poolTsv').disabled=true;onchange()}
+ function invalidate(){dirty=true;version++;refreshCopyLists();$('poolNote').textContent='Selections changed. Apply populations to calculate this comparison.';$('poolTsv').disabled=true;onchange()}
  function checkboxes(a){
   const box=$('pool'+a+'Checks'),choose=$('pool'+a+'Mode').value==='choose';box.hidden=!choose;box.replaceChildren();
   if(!choose)return;const labels=a==='RNA'&&$('poolRNAScheme').value==='states'?[0,1,2,9]:S.native_labels[a];
@@ -86,10 +89,16 @@ window.MicrogliaPools=(()=>{
   for(let z=0;z<6;z++){const special=kind==='copy'&&z<3;for(let i=0;i<n;i++)means[z][i]=N[z]?means[z][i]/N[z]/(special?1:lens?lens[i]:Math.min(10000,L-i*10000)):NaN}
   return {key:c,n,means,starts,lens,ft,name:i=>kind==='copy'?c+':'+starts[i]+'-'+(starts[i]+lens[i])+':'+(ft[i]%2?'-':'+')+':'+M.taxa[ft[i]>>>1]:c+':'+(i*10000)+'-'+Math.min((i+1)*10000,L)}
  }
+ function direction(dx,dy){
+  if(dx===0||dy===0)return 3;
+  if(dx>0&&dy>0)return 0;
+  if(dx<0&&dy<0)return 1;
+  return 2
+ }
  function point(b,i,target,mode,unit){
   const j=target,A=b.means,x0=A[3][i],xt=A[3+j][i],y0=A[0][i],yt=A[j][i];if(mode==='absolute')return [Math.log2(1+xt),Math.log2(1+yt),xt>0?(yt>0?0:2):(yt>0?1:3)];
   const ox=unit==='subfamily'?1:.01,oy=unit==='win'?.01:1,dx=xt-x0,dy=yt-y0;
-  return [Math.log2((xt+ox)/(x0+ox)),Math.log2((yt+oy)/(y0+oy)),dx===0||dy===0?3:dx>0&&dy>0?0:dx<0&&dy<0?1:2]
+  return [Math.log2((xt+ox)/(x0+ox)),Math.log2((yt+oy)/(y0+oy)),direction(dx,dy)]
  }
  function summarize(blocks,unit,display){
   const result={},names=display==='effect'?groups:det;
@@ -110,16 +119,104 @@ window.MicrogliaPools=(()=>{
  }
  async function apply(){
   if(!S)return;const plans=axes.map(plan),unit=$('poolUnit').value,chrom=$('poolChrom').value,display=$('poolDisplay').value,my=++version;
-  const btn=$('poolApply'),msg=$('poolNote');btn.disabled=true;dirty=true;$('poolTsv').disabled=true;
+  const btn=$('poolApply'),msg=$('poolNote');btn.disabled=true;dirty=true;refreshCopyLists();$('poolTsv').disabled=true;
   try{
    const blocks=[];if(unit==='subfamily')blocks.push(tableForFamilies(plans));
    else{const all=chrom==='all'?Object.keys(M.resources[unit]):[chrom];for(let j=0;j<all.length;j++){if(my!==version)return;const c=all[j];msg.textContent='Reading '+c+' · '+(j+1)+' of '+all.length;
      if(!M.resources[unit][c])continue;blocks.push(await coords(unit,c,plans))}}
    if(my!==version)return;
    const series=display==='tracks'?{}:summarize(blocks,unit,display),total=blocks.reduce((a,b)=>a+b.n,0);
-   last={plans,unit,chrom,display,blocks,series,total};dirty=false;onreset(last);$('poolTsv').disabled=false;
+   last={plans,unit,chrom,display,blocks,series,total};dirty=false;
+   if(unit==='copy')last.listCounts=copyCounts(last);
+   refreshCopyLists();onreset(last);$('poolTsv').disabled=false;
    msg.textContent=axes.map((a,i)=>a+' · '+plans[i].selection).join(' | ')+'. '+total.toLocaleString('en')+' features.';onchange()
   }finally{btn.disabled=false}
+ }
+ const contrasts=[{index:1,label:'WT 21 mo',id:'WT_21mo'},{index:2,label:'5xFAD 3 mo',id:'5xFAD_3mo'}];
+ const directions=['Higher in both','Lower in both'];
+ function copyCounts(state){
+  if(state.display==='effect')return contrasts.map(c=>directions.map(d=>state.series[c.id][d].n));
+  const counts=[[0,0],[0,0]];
+  for(const block of state.blocks)for(let i=0;i<block.n;i++){
+   for(const c of contrasts){
+    const group=copyGroup(block,i,c.index);
+    if(group<2)counts[c.index-1][group]++
+   }
+  }
+  return counts
+ }
+ function copyGroup(b,i,j){
+  const a=b.means,dx=a[3+j][i]-a[3][i],dy=a[j][i]-a[0][i];
+  return Number.isFinite(dx)&&Number.isFinite(dy)?direction(dx,dy):3
+ }
+ function initCopyLists(){
+  const host=$('poolListGroups');
+  for(const c of contrasts){
+   const section=e('div',host);e('h3',section,c.label+' vs WT 3 mo');
+   directions.forEach((name,group)=>{
+    const button=e('button',section,name);button.type='button';button.id='copies'+c.index+'_'+group;
+    button.setAttribute('aria-label',c.label+' vs WT 3 mo · '+name);
+    button.onclick=()=>downloadCopyList(c,group).catch(err=>{$('poolListStatus').textContent=err.message})
+   })
+  }
+  $('poolUseCopies').onclick=()=>{
+   if($('poolUnit').value==='subfamily')$('poolChrom').value='all';
+   $('poolUnit').value='copy';$('poolDisplay').value='effect';options();invalidate();
+   apply().catch(failure)
+  };
+  refreshCopyLists()
+ }
+ function refreshCopyLists(){
+  const isCopy=$('poolUnit').value==='copy',ready=isCopy&&last?.unit==='copy'&&!dirty;
+  $('poolUseCopies').hidden=isCopy;$('poolListGroups').hidden=!isCopy;
+  $('poolListStatus').textContent='';
+  $('poolListSelection').textContent=ready?axes.map((a,i)=>a+' · '+last.plans[i].selection).join(' | ')+' | '+(last.chrom==='all'?'All chromosomes':last.chrom):
+   isCopy?'Apply the current populations to enable the four downloads.':'Use the RNA and ATAC populations selected above to calculate the copy lists.';
+  for(const c of contrasts)directions.forEach((name,group)=>{
+   const b=$('copies'+c.index+'_'+group);b.disabled=!ready||exportingList;
+   b.textContent=ready?name+' ('+last.listCounts[c.index-1][group].toLocaleString('en')+')':name
+  })
+ }
+ async function downloadCopyList(c,group){
+  if(dirty||exportingList||last?.unit!=='copy')return;
+  const state=last,startVersion=version,expected=state.listCounts[c.index-1][group],j=c.index;
+  const same=()=>!dirty&&version===startVersion&&last===state;
+  const stamp=state.plans.map((p,i)=>axes[i]+'='+p.selection).join('; ');
+  const stem=state.plans.map((p,i)=>axes[i]+'-'+p.selection.replace(/[^A-Za-z0-9]+/g,'-').replace(/-$/,'')).join('_');
+  const name=[c.id,'vs_WT_3mo',group===0?'higher_in_both':'lower_in_both',state.chrom,stem].join('_')+'.tsv.gz';
+  const header=['TE_copy','chrom','start','end','strand','TE_subfamily','RNA_WT_3mo','RNA_'+c.id,'ATAC_WT_3mo','ATAC_'+c.id,'RNA_log2ratio','ATAC_log2ratio'];
+  const enc=new TextEncoder();let blockIndex=0,offset=0,written=0;
+  exportingList=true;refreshCopyLists();$('poolListStatus').textContent='Preparing '+c.label+' · '+directions[group]+'…';
+  let message='';
+  try{
+   const stream=new ReadableStream({
+    start(out){
+     const meta=['# '+stamp,'# Contrast='+c.id+'/WT_3mo; direction='+directions[group]+'; scope='+state.chrom+'; assembly=mm10; coordinates=0-based half-open',
+      '# RNA=IRescue allocations per million gene UMIs; ATAC=TE-body mean aligned-base coverage per million retained primary alignments; mice weighted equally; chrY males only',
+      '# Strict comparisons use unrounded normalized means. Log2 target/control ratios use offsets of 1 for RNA and 0.01 for ATAC.'];
+     out.enqueue(enc.encode([...meta,header.join('\t')].join('\n')+'\n'))
+    },
+    pull(out){
+     if(!same()){out.error(Error('Population selection changed. Apply it before downloading.'));return}
+     while(blockIndex<state.blocks.length){
+      const b=state.blocks[blockIndex],rows=[],a=b.means,end=Math.min(b.n,offset+8192);
+      for(;offset<end;offset++){
+       const i=offset;if(copyGroup(b,i,j)!==group)continue;
+       const start=b.starts[i],annotation=b.ft[i],p=point(b,i,j,'effect','copy');
+       rows.push([b.name(i),b.key,start,start+b.lens[i],annotation%2?'-':'+',M.taxa[annotation>>>1],a[0][i],a[j][i],a[3][i],a[3+j][i],p[1],p[0]].join('\t'))
+      }
+      if(offset===b.n){offset=0;blockIndex++}
+      if(rows.length){written+=rows.length;out.enqueue(enc.encode(rows.join('\n')+'\n'));return}
+     }
+     if(written!==expected){out.error(Error('TE-copy total failed verification. Please reapply the populations.'));return}
+     out.close()
+    }
+   });
+   const blob=await new Response(stream.pipeThrough(new CompressionStream('gzip'))).blob();
+   if(!same())return;
+   const link=e('a',document.body);link.href=URL.createObjectURL(blob);link.download=name;link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+   message='Downloaded '+written.toLocaleString('en')+' copies · '+c.label+' · '+directions[group]+'.'
+  }finally{exportingList=false;refreshCopyLists();if(same()&&message)$('poolListStatus').textContent=message}
  }
  function getPanels(tt,condition){
   if(!last||dirty)return [];

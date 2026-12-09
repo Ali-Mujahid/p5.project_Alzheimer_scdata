@@ -33,7 +33,7 @@
  }
  function settings(){
   const v=value('view'), mode=window.MicrogliaPools.current?.display, pool=v==='pool', lines=pool&&mode==='tracks'||['tracks','loc','profile','atacprofile'].includes(v);
-  for(const [id,b] of Object.entries({pooloptions:pool,poolQC:pool,condwrap:v.endsWith('abs')||pool&&mode==='absolute',tgwrap:pool?mode==='effect':!['tracks','loc','atacprofile','TEabs','genomeabs'].includes(v),clwrap:['scatter','histone','state','loc','profile','atacprofile'].includes(v),statewrap:v==='state',nativewrap:v==='native',markwrap:v==='profile',chromwrap:v==='tracks',aswrap:['tracks','loc'].includes(v)}))show(id,b);
+  for(const [id,b] of Object.entries({pooloptions:pool,poolQC:pool,poolLists:pool,condwrap:v.endsWith('abs')||pool&&mode==='absolute',tgwrap:pool?mode==='effect':!['tracks','loc','atacprofile','TEabs','genomeabs'].includes(v),clwrap:['scatter','histone','state','loc','profile','atacprofile'].includes(v),statewrap:v==='state',nativewrap:v==='native',markwrap:v==='profile',chromwrap:v==='tracks',aswrap:['tracks','loc'].includes(v)}))show(id,b);
   $('assay').options[3].disabled=v==='tracks';if(v==='tracks'&&value('assay')==='Histone')$('assay').value='RNA';
   const all=$('cl').querySelector('[value=All]');all.disabled=['state','loc'].includes(v);if(all.disabled&&value('cl')==='All')$('cl').value='C1';
   const paired=pool&&mode==='tracks'||['tracks','loc'].includes(v)&&value('assay')==='Paired';for(const id of ['aminwrap','amaxwrap'])show(id,paired);
