@@ -3,9 +3,10 @@
  const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
  const G=['WT_3mo','WT_21mo','5xFAD_3mo'],targets=G.slice(1);
  const pretty=k=>({'up':'RNA up','down':'RNA down','other':'Other tested','untested':'RNA untested'}[k]||k.replaceAll('_',' '));
- const pal={'Both assays':'#226c79','RNA only':'#b74358','ATAC only':'#729834','Neither':'#797c83',WT_3mo:'#637580',WT_21mo:'#2479a7','5xFAD_3mo':'#ca5637',up:'#d53e4f',down:'#3288bd',other:'#939fa4',untested:'#b9bec2',H3K4me3:'#b56b1a',H3K27me3:'#7760a6',Subfamilies:'#47778b'};
+ const pal={'Higher in both':'#b74358','Lower in both':'#2878a0','Opposite directions':'#ad7827','Tied in either':'#a7afad','Both assays':'#226c79','RNA only':'#b74358','ATAC only':'#729834','Neither':'#797c83',WT_3mo:'#637580',WT_21mo:'#2479a7','5xFAD_3mo':'#ca5637',up:'#d53e4f',down:'#3288bd',other:'#939fa4',untested:'#b9bec2',H3K4me3:'#b56b1a',H3K27me3:'#7760a6',Subfamilies:'#47778b'};
  for(const a of ['RNA','ATAC'])for(const g of G)pal[a+' · '+g]=pal[g];
  const specs={
+  pool:['Selected microglial populations','ATAC log2 ratio','RNA log2 ratio',''],
   TE:['All annotated TE copies','TE-body ATAC log2 ratio','TE RNA log2 ratio','All copies, including those with zero signal. RNA is IRescue allocation per million same-nucleus gene UMIs. ATAC is mean TE-body coverage relative to each track’s normalization mean. Display offsets are 1 for RNA and 0.1 for ATAC.'],
   TEabs:['TE-copy signal by condition','log2(1 + relative ATAC coverage)','log2(1 + TE RNA per million gene UMIs)','Within each condition, every annotated copy contributes. Zero is retained. Each bin shows the mean coordinates of its member copies.'],
   genomeabs:['Genome-window signal by condition','log2(1 + relative ATAC coverage)','log2(1 + RNA coverage RPM)','All nonoverlapping mm10 windows contribute, including those outside genes and TEs. Each bin shows the mean coordinates of its member windows.'],
@@ -31,10 +32,11 @@
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  }
  function settings(){
-  const v=value('view'), lines=['tracks','loc','profile','atacprofile'].includes(v);
-  for(const [id,b] of Object.entries({condwrap:v.endsWith('abs'),tgwrap:!['tracks','loc','atacprofile','TEabs','genomeabs'].includes(v),clwrap:['scatter','histone','state','loc','profile','atacprofile'].includes(v),statewrap:v==='state',nativewrap:v==='native',markwrap:v==='profile',chromwrap:v==='tracks',aswrap:['tracks','loc'].includes(v)}))show(id,b);
+  const v=value('view'), mode=window.MicrogliaPools.current?.display, pool=v==='pool', lines=pool&&mode==='tracks'||['tracks','loc','profile','atacprofile'].includes(v);
+  for(const [id,b] of Object.entries({pooloptions:pool,poolQC:pool,condwrap:v.endsWith('abs')||pool&&mode==='absolute',tgwrap:pool?mode==='effect':!['tracks','loc','atacprofile','TEabs','genomeabs'].includes(v),clwrap:['scatter','histone','state','loc','profile','atacprofile'].includes(v),statewrap:v==='state',nativewrap:v==='native',markwrap:v==='profile',chromwrap:v==='tracks',aswrap:['tracks','loc'].includes(v)}))show(id,b);
   $('assay').options[3].disabled=v==='tracks';if(v==='tracks'&&value('assay')==='Histone')$('assay').value='RNA';
-  const paired=['tracks','loc'].includes(v)&&value('assay')==='Paired';for(const id of ['aminwrap','amaxwrap'])show(id,paired);
+  const all=$('cl').querySelector('[value=All]');all.disabled=['state','loc'].includes(v);if(all.disabled&&value('cl')==='All')$('cl').value='C1';
+  const paired=pool&&mode==='tracks'||['tracks','loc'].includes(v)&&value('assay')==='Paired';for(const id of ['aminwrap','amaxwrap'])show(id,paired);
   $('ylow').textContent=paired?'RNA Y minimum':'Y minimum';$('yhigh').textContent=paired?'RNA Y maximum':'Y maximum';
   return {v,lines,c:value('cl'),st:value('state'),native:value('native'),mark:value('mark'),assay:value('assay'),chr:value('chrom')}
  }
@@ -72,6 +74,7 @@
  function styleText(g,x,y,s,size=12,more={}){return add(g,'text',{x,y,fill:'#243b41','font-family':'Helvetica, Arial, sans-serif','font-size':size,...more},s)}
  function makePanels(opts,tt){
   const {v,c,st,native,mark,assay,chr}=opts;
+  if(v==='pool')return window.MicrogliaPools.getPanels(tt,value('cond'));
   if(v.endsWith('abs'))return (value('cond')==='all'?G:[value('cond')]).map(g=>({title:pretty(g),series:data[v][g]}));
   if(['tracks','loc'].includes(v)&&assay==='Paired')return ['RNA','ATAC'].map(a=>{
    const panel=makePanels({...opts,assay:a},tt)[0];panel.assay=a;panel.series=Object.fromEntries(Object.entries(panel.series).map(([k,s])=>[a+' · '+k,s]));return panel});
@@ -91,14 +94,30 @@
  }
  function ticks(a,b){const step=(b-a)/4;const mag=10**Math.floor(Math.log10(step));const st=([1,2,2.5,5,10].find(i=>i*mag>=step-1e-10)||10)*mag;const list=[];for(let i=Math.ceil(a/st-1e-9);i*st<=b+1e-10&&list.length<12;i++)list.push(i*st);return list}
  function fmt(n,step){if(n!==0&&(Math.abs(n)<.001||Math.abs(n)>=1e5))return n.toExponential(1);return Number(n.toFixed(Math.min(9,Math.max(0,2-Math.floor(Math.log10(step)))))).toString()}
+ let firstPool=true;
  async function render(){
   const rev=++revision;currentSvg=null;$('svg').disabled=$('pdf').disabled=true;
   try{
    const o=settings(),{v,lines,assay}=o,tt=value('tg')==='both'?targets:[value('tg')];
+   if(v==='pool'){
+    const pool=window.MicrogliaPools;await pool.init(()=>{if(value('view')==='pool')render()},l=>{
+      axisReset();if(l.display==='tracks'){const len=data.contigs.find(c=>c[0]===l.chrom)[1];$('xmin').value=len>2e7?'10':'0';$('xmax').value=len>2e7?'12':Math.min(2,len/1e6)}
+    });
+    if(rev!==revision)return;
+    if(firstPool){firstPool=false;await pool.apply();return}
+    if(pool.dirty||!pool.current){$('status').textContent='Apply the population selection to update the figure.';for(const id of ['plot','method','numbers','poolQC'])$(id).replaceChildren();trackStyle([]);return}
+    $('poolQC').textContent=pool.qcText();
+   }
    if(v==='tracks'&&!windowsArray){$('status').textContent='Loading all genome windows…';
     windowPromise??=inflate('microglia_windows.f32.gz').then(b=>new Float32Array(b)).catch(e=>{windowPromise=null;throw e});
     windowsArray=await windowPromise;if(rev!==revision)return}
-   const panels=makePanels(o,tt),spec=specs[v],keys=[...new Set(panels.flatMap(p=>Object.keys(p.series)))].sort((a,b)=>Object.keys(pal).indexOf(a)-Object.keys(pal).indexOf(b));
+   const panels=makePanels(o,tt),spec=specs[v].slice(),keys=[...new Set(panels.flatMap(p=>Object.keys(p.series)))].sort((a,b)=>Object.keys(pal).indexOf(a)-Object.keys(pal).indexOf(b));
+   if(v==='pool'){const l=window.MicrogliaPools.current, unit={subfamily:'TE subfamilies',copy:'TE copies',win:'10 kb genome windows'}[l.unit];
+    spec[0]=unit+' · selected microglia';spec[3]=window.MicrogliaPools.notes();
+    if(l.display==='absolute'){spec[1]='log2(1 + normalized ATAC signal)';spec[2]='log2(1 + normalized RNA signal)'}
+    if(l.display==='tracks')spec[1]='Genomic position (Mb)';
+   }
+   if(v==='scatter'&&o.c==='All'){spec[0]='RNA and ATAC effects across TE copies';spec[3]='ATAC uses an unoffset TE-body coverage ratio. Colors reflect nominal mouse-level RNA P < 0.05. Eligible copies have both a fitted RNA effect and a finite ATAC ratio.'}
    trackStyle(keys);numbersFor(v,tt);
    const paired=panels.some(p=>p.assay);const W=numberInput('width',480,2400),H=numberInput('height',320,1600),font=W<660?11:13;
    let ylbl=spec[2];if(['tracks','loc'].includes(v))ylbl=assay==='RNA'?'RNA alignment coverage (RPM)':assay==='ATAC'?'Relative ATAC coverage':'Reference CPM per 5 kb';
@@ -113,6 +132,7 @@
    const svg=el('svg',{xmlns:NS,viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':spec[0]});
    add(svg,'title',{},spec[0]);add(svg,'desc',{},spec[3]);add(svg,'rect',{x:0,y:0,width:W,height:H,fill:'#fff'});
    styleText(svg,20,29,spec[0],Math.min(23,W/36),{'font-weight':'bold'});
+   if(v==='pool')styleText(svg,20,45,window.MicrogliaPools.current.plans.map((p,i)=>(i?'ATAC':'RNA')+' · '+p.selection).join('     '),Math.min(11,W/72));
    const defs=add(svg,'defs'),top=85,bottom=H-93,left=W<700?68:86,right=25,gap=panels.length>1&&!paired?44:0,pw=paired?W-left-right:(W-left-right-gap*(panels.length-1))/panels.length;
    const shape=value('shape'),radius=numberInput('radius',0,14),opacity=numberInput('opacity',.05,1);
    panels.forEach((p,i)=>{
@@ -135,13 +155,13 @@
       for(const [x,y] of s.data){if(y===null){on=false;continue}d+=(on?' L ':' M ')+xp(x).toFixed(2)+' '+yp(y).toFixed(2);on=true}
       if(d)add(plot,'path',{d,fill:'none',stroke:color,'stroke-width':sty.weight??numberInput('weight',.2,10),'stroke-opacity':opacity,'stroke-linejoin':'round'});
      }
-     if(!lines||$('symbols').checked)for(const [x,y,n] of s.data){
+     if(!lines||$('symbols').checked)for(const [x,y,n,name] of s.data){
       if(y===null||x<xr[0]||x>xr[1]||y<yr[0]||y>yr[1]||r0===0)continue;
       const rr=lines?r0:r0*(.54+1.40*Math.sqrt(Math.log1p(n)/Math.log1p(maxCount)));const glyph=drawGlyph(plot,xp(x),yp(y),rr,marker,color,opacity);
-      add(glyph,'title',{},pretty(k)+' · '+Number(x.toPrecision(6))+', '+Number(y.toPrecision(6))+(lines?'':' · '+label(n)+' features'))
+      add(glyph,'title',{},(name?name+' · ':'')+pretty(k)+' · '+Number(x.toPrecision(6))+', '+Number(y.toPrecision(6))+(lines?'':' · '+label(n)+' features'))
      }
     }
-    if(paired){const yy=(top+bottom)/2;styleText(svg,19,yy,i===0?'RNA coverage (RPM)':'Relative ATAC coverage',font-1,{transform:'rotate(-90 19 '+yy+')','text-anchor':'middle'})}
+    if(paired){const yy=(top+bottom)/2;styleText(svg,19,yy,i===0?'RNA coverage (RPM)':v==='pool'?'ATAC coverage (RPM)':'Relative ATAC coverage',font-1,{transform:'rotate(-90 19 '+yy+')','text-anchor':'middle'})}
     if(!measured)styleText(svg,x0+pw/2,(bottom+top)/2,'No eligible plotted values',12,{'text-anchor':'middle'});
    });
    styleText(svg,(W+left-right)/2,bottom+40,spec[1],font,{'text-anchor':'middle'});
@@ -149,9 +169,9 @@
    let pos=left,legendRow=0;for(const k of keys.filter(k=>!hidden.has(k))){const span=Math.max(55,pretty(k).length*(font*.49)+26);if(pos+span>W-8){legendRow++;pos=left}const y=H-(paired?43:32)+legendRow*14,col=colors[k]||pal[k]||'#316b77';
     if(lines)add(svg,'line',{x1:pos-3,y1:y-4,x2:pos+10,y2:y-4,stroke:col,'stroke-width':2.2});else drawGlyph(svg,pos+3,y-4,3.8,custom[k]?.shape&&custom[k].shape!=='Default'?custom[k].shape:shape,col,1);
     styleText(svg,pos+15,y,pretty(k),font-1);pos+=span}
-   styleText(svg,left,H-10,lines?'Equal-weight mouse means or adult reference signal as labeled.':'Marker area increases with log bin count. Each eligible feature contributes once per comparison.',Math.min(11,W/72));
+   styleText(svg,left,H-10,v==='pool'&&window.MicrogliaPools.current.unit==='subfamily'?'Each point represents one TE subfamily.':lines?'Equal-weight mouse means or adult reference signal as labeled.':'Marker area increases with log bin count. Each eligible feature contributes once per comparison.',Math.min(11,W/72));
    $('plot').replaceChildren(svg);currentSvg=svg;$('svg').disabled=$('pdf').disabled=false;
-   $('status').textContent=lines?'Measured signal · '+(v==='loc'?data.loc[o.c].locus:'mm10'):'Density display · '+panels.map(p=>label(Object.entries(p.series).reduce((a,[k,s])=>a+(hidden.has(k)?0:s.n),0))+' features').join(' / ');
+   $('status').textContent=lines?'Measured signal · '+(v==='loc'?data.loc[o.c].locus:'mm10'):(v==='pool'&&window.MicrogliaPools.current.unit==='subfamily'?'Per-subfamily display · ':'Density display · ')+panels.map(p=>label(Object.entries(p.series).reduce((a,[k,s])=>a+(hidden.has(k)?0:s.n),0))+' features').join(' / ');
    $('method').textContent=spec[3];return svg;
   }catch(e){if(rev===revision){$('plot').replaceChildren();$('status').textContent=e.message;}return null}
  }
@@ -178,9 +198,10 @@
   }
  }
  async function start(){try{
-  data=JSON.parse(new TextDecoder().decode(await inflate('microglia_signal_data.json.gz')));
+  data=JSON.parse(new TextDecoder().decode(await inflate('microglia_signal_data.json.gz?v=pop2')));
   for(const c of data.contigs)$('chrom').add(new Option(c[0],c[0]));
   for(const k of Object.keys(data.native).filter(k=>k.startsWith(targets[0]+'/'))){const n=k.split('/')[1];$('native').add(new Option(n,n))}
+  if(new URLSearchParams(location.search).get('view')==='pool')$('view').value='pool';
   await render();await fileButtons()
  }catch(e){$('status').textContent=e.message}}
  start()

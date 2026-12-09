@@ -1870,6 +1870,30 @@
       "sha256": "2f14ed5da635180a311bea7414b43a485cbe9df69055435c07808b43d463c894"
     },
     {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Microglia_pooled_populations.pdf",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Microglia_pooled_populations.pdf",
+      "bytes": 133891,
+      "sha256": "24b539400a007860697cbe35aeae628b89051ceb3f03735f6e0a2bab83ccd9fa"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Microglia_pooled_populations.svg",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Microglia_pooled_populations.svg",
+      "bytes": 261842,
+      "sha256": "9f39e5036cc25f3fea926203f119e1f1529183517095207fe7d6f37760642be2"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Microglia_pooled_populations.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Microglia_pooled_populations.zip",
+      "bytes": 1233946,
+      "sha256": "92c1e59f76f512e0206d704c1e5087d7e60a3d2b79172ccfeac0ecb4ac9ea70b"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Microglia_pooled_subfamily_results.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Microglia_pooled_subfamily_results.tsv",
+      "bytes": 315935,
+      "sha256": "dff37e3805b5474b67be9a814952068c0e8c9ce606ebba962aa5a61ee8ca0728"
+    },
+    {
       "http_path": "/full_workflow_20261014/atlas_preview/downloads/Microglia_requested_TE_age_ATAC_RNA_gene_density_circos.pdf",
       "path": "updates/rna_microglia_20261017/atlas/downloads/Microglia_requested_TE_age_ATAC_RNA_gene_density_circos.pdf",
       "bytes": 2442137,
@@ -3348,8 +3372,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 215892,
-      "sha256": "4637cab13786912e3d5f931071d8fe8601c0724bd4e307809071a4a9d83319bd"
+      "bytes": 216175,
+      "sha256": "1d51d7c4ebcbcd74167b180edd68b5ddc7f4dbe1bd0376b52f23427d5803add7"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",
@@ -3394,10 +3418,16 @@
       "sha256": "af140a3f0daa6da9203c378febe5970b5f9bd8b029d488a2a2de501152960140"
     },
     {
+      "http_path": "/full_workflow_20261014/atlas_preview/microglia_pools.js",
+      "path": "updates/rna_microglia_20261017/atlas/microglia_pools.js",
+      "bytes": 14099,
+      "sha256": "852dcf793564a7e5e710268c4be90dcbddb47a36d4e84e2b0aee9d1f49f8576d"
+    },
+    {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signal_data.json.gz",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signal_data.json.gz",
-      "bytes": 551986,
-      "sha256": "5754be2fe2cda9a1d229e640a6886a4e8e41f033c6d681823658815108e8ca12"
+      "bytes": 613091,
+      "sha256": "42ead0cf85c332beb07b2ef3f923906a8dd23c15869ba3d32e825dc087c9c37d"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signal_files.json",
@@ -3408,20 +3438,20 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signals.css",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signals.css",
-      "bytes": 2755,
-      "sha256": "4044b6b488cb8c17abbe9f91c4b964fde08ca801336f2716ea77927b23913816"
+      "bytes": 3231,
+      "sha256": "c04138492fe81b7e04b84a6fcb44dfd202ab982a98f6401d554caf8c8fbdf9b0"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signals.html",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signals.html",
-      "bytes": 5887,
-      "sha256": "f1e8a923e6d7d134ace785265baeb70eb41558dccf44f0dae19ceb6d2aeed341"
+      "bytes": 6473,
+      "sha256": "1452c4c95cd2d2ab06353a962210258d1bc5d43080fd82b9afb994a8400c2fd9"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_signals.js",
       "path": "updates/rna_microglia_20261017/atlas/microglia_signals.js",
-      "bytes": 22062,
-      "sha256": "afd1bdfe606aebcd584492f3ddbfbfaac12d8d3812f8e48313d64e47076fc699"
+      "bytes": 24513,
+      "sha256": "40d8aa770980c1754b180b7ee4411a38214ad1eaf11143bcf7990d0b6e5ead39"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/microglia_windows.f32.gz",
@@ -3440,6 +3470,18 @@
       "path": "updates/rna_microglia_20261017/atlas/paired_views.js",
       "bytes": 29691,
       "sha256": "266b4ad6213d47da1ce790a3dbcf95fabdbe946aed0000e963408865084918a4"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/pool_coordinates.json",
+      "path": "updates/rna_microglia_20261017/atlas/pool_coordinates.json",
+      "bytes": 28357,
+      "sha256": "59c79cae26cf0db7d84e5e64573b88e69d53a97bfb79d5bc411e885f82b323ec"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/pool_selector.json.gz",
+      "path": "updates/rna_microglia_20261017/atlas/pool_selector.json.gz",
+      "bytes": 526084,
+      "sha256": "22aabf94ffd40618abd78156d2bbf31225c9f771148186f5835a7afe540c143c"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/published_figure1c.css",
