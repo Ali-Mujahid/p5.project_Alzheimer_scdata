@@ -23,8 +23,8 @@ REQUIRED = {PREFIX + name for name in (
     "data/rna_microglia.json", "data/microglia_coordinates.json",
 )}
 MAX_FILE_BYTES = 128 * 1024 * 1024
-MAX_TOTAL_BYTES = 415 * 1024 * 1024
-MAX_FILES = 568
+MAX_TOTAL_BYTES = 428 * 1024 * 1024
+MAX_FILES = 584
 
 
 def _need(condition, message):
@@ -156,8 +156,8 @@ def load_update(root):
         allowed_download = (len(relative.parts) == 2 and relative.parts[0] == "downloads" and
                             (relative.suffix in {".pdf", ".png", ".jpg", ".svg", ".npy", ".tsv", ".csv", ".json", ".md", ".txt", ".bed"} or
                              relative.name.endswith((".tsv.gz", ".tsv.xz")) or
-                             relative.name in {"WT21_vs_WT3_volcano_TE_lists.zip", "5xFAD_vs_WT3_volcano_TE_lists.zip", "BDE_reference_and_code.zip", "Microglia_TE_model_audit_tables.zip", "Microglia_TE_RNA_upstream_audit_tables.zip", "IRescue_Microglia_four_TE_copy_count_matrices.zip", "IRescue_four_comparisons_matrices_WT21_exclusion.zip", "WT21_IRescue_7mice_results_and_code.zip", "IRescue_Microglia_TE_DE_tables_and_plots.zip", "IRescue_nonzero_RUVr_matrices_values_and_plots.zip", "IRescue_Stellarscope_locus_comparison_tables.zip", "ABC_5xFAD_selected_tables_and_methods.zip", "Figure2_BCDE_reviewed_tables_and_PDFs.zip", "Microglia_RNA_TE_QC_panels_and_tables.zip", "Microglia_RNA_TE_DE_tables_and_figures.zip", "Microglia_TE_ATAC_MAnorm2_tables.zip", "Microglia_per_animal_peak_TE_20261023.zip", "Microglia_TE_ATAC_coverage_20261023_data.zip", "Microglia_RNA_DEG_all_results_20261025.zip"}))
-        _need(route in REQUIRED or route in {PREFIX + "te_panels.js", PREFIX + "te_panels_worker.js", PREFIX + "te_panels.css", PREFIX + "te_concordance.js", PREFIX + "te_concordance.css", PREFIX + "atac_te_scaled_boxplot.js", PREFIX + "irescue_scaled_boxplot.js", PREFIX + "irescue_locus.js", PREFIX + "data/irescue_microglia_locus.json", PREFIX + "irescue_de.js", PREFIX + "data/irescue_microglia_DE.json", PREFIX + "irescue_ruv.js", PREFIX + "data/irescue_nonzero_ruv.json"} or allowed_download, "Unreviewed overlay route class: " + route)
+                             relative.name in {"Microglia_signal_reproducibility.zip", "WT21_vs_WT3_volcano_TE_lists.zip", "5xFAD_vs_WT3_volcano_TE_lists.zip", "BDE_reference_and_code.zip", "Microglia_TE_model_audit_tables.zip", "Microglia_TE_RNA_upstream_audit_tables.zip", "IRescue_Microglia_four_TE_copy_count_matrices.zip", "IRescue_four_comparisons_matrices_WT21_exclusion.zip", "WT21_IRescue_7mice_results_and_code.zip", "IRescue_Microglia_TE_DE_tables_and_plots.zip", "IRescue_nonzero_RUVr_matrices_values_and_plots.zip", "IRescue_Stellarscope_locus_comparison_tables.zip", "ABC_5xFAD_selected_tables_and_methods.zip", "Figure2_BCDE_reviewed_tables_and_PDFs.zip", "Microglia_RNA_TE_QC_panels_and_tables.zip", "Microglia_RNA_TE_DE_tables_and_figures.zip", "Microglia_TE_ATAC_MAnorm2_tables.zip", "Microglia_per_animal_peak_TE_20261023.zip", "Microglia_TE_ATAC_coverage_20261023_data.zip", "Microglia_RNA_DEG_all_results_20261025.zip"}))
+        _need(route in REQUIRED or route in {PREFIX + "microglia_signals.html", PREFIX + "microglia_signals.css", PREFIX + "microglia_signals.js", PREFIX + "microglia_signal_data.json.gz", PREFIX + "microglia_windows.f32.gz", PREFIX + "microglia_signal_files.json", PREFIX + "svg2pdf.umd.min.js", PREFIX + "te_panels.js", PREFIX + "te_panels_worker.js", PREFIX + "te_panels.css", PREFIX + "te_concordance.js", PREFIX + "te_concordance.css", PREFIX + "atac_te_scaled_boxplot.js", PREFIX + "irescue_scaled_boxplot.js", PREFIX + "irescue_locus.js", PREFIX + "data/irescue_microglia_locus.json", PREFIX + "irescue_de.js", PREFIX + "data/irescue_microglia_DE.json", PREFIX + "irescue_ruv.js", PREFIX + "data/irescue_nonzero_ruv.json"} or allowed_download, "Unreviewed overlay route class: " + route)
         expected_path = "updates/" + UPDATE_ID + "/atlas/" + suffix
         _need(row["path"] == expected_path, "Overlay disk and HTTP paths must match exactly")
         _relative(row["path"])
