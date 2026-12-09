@@ -59,8 +59,12 @@ window.MicrogliaPools=(()=>{
  }
  async function file(name){
   if(name.startsWith('small_')&&nCache.has(name))return nCache.get(name);
-  const r=await fetch(M.base+name);if(!r.ok)throw Error('Could not load '+name+' ('+r.status+').');const a=await r.arrayBuffer();
-  if(name.startsWith('small_'))nCache.set(name,a);return a
+  for(let attempt=0;;attempt++){
+   try{
+    const r=await fetch(M.base+name);if(!r.ok)throw Error('Could not load '+name+' ('+r.status+').');
+    const a=await r.arrayBuffer();if(name.startsWith('small_'))nCache.set(name,a);return a
+   }catch(err){if(attempt>=3)throw err;await new Promise(resolve=>setTimeout(resolve,750*2**attempt))}
+  }
  }
  async function coords(kind,c,plans){
   const res=M.resources[kind][c],parts=await Promise.all(res.parts.map(file));let gz=parts.length===1?parts[0]:await new Blob(parts).arrayBuffer();
