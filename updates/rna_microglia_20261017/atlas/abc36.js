@@ -8,7 +8,7 @@ const mobile=matchMedia('(max-width:930px)');
 const title=d=>d.ID+'   '+d.repeat+'  ·  '+(d.pairs.find(q=>q.focus)?.gene||d.genes);
 const stem=d=>d.ID+'_'+d.repeat.replace(/[^A-Za-z0-9._-]/g,'_')+'_mm10';
 const query=d=>[d.ID,d.chrom,d.repeat,d.genes,...d.elements.map(q=>q.element),...d.genesets.map(q=>q.gene)].join(' ').toLowerCase();
-const unit=d=>d.kind==='abc'?'ABC':d.kind==='rna'?'per M':d.id.endsWith('h3')?'RPGC':'RPM';
+const unit=d=>d.kind==='abc'?'ABC':d.id.endsWith('h3')?'RPGC':'RPM';
 function report(msg){$('error').hidden=!msg;$('error').textContent=msg}
 function sidebar(show){$('editor').hidden=!show;$('toggle').setAttribute('aria-expanded',String(show))}
 function selectTrack(id,scroll=false){
@@ -94,7 +94,8 @@ function render(){
 function go(idx,updateHash=true){
  if(!data.length)return;
  pos=(idx+data.length)%data.length;
- const d=data[pos];$('locus').value=pos;
+ const d=data[pos];$('locus').value=pos;style.focusGene='';
+ $('focusGene').replaceChildren(new Option('All genes',''),...Object.keys(d.rna.genes).sort().map(g=>new Option(g,g)));
  $('search').value='';$('results').hidden=true;$('hint').hidden=true;
  document.title=d.ID+' · '+d.repeat+' | TE genome browser';
  if(updateHash)history.replaceState(null,'','#'+d.ID);
@@ -162,23 +163,37 @@ function progress(msg){$('progress').textContent=msg;$('progress').hidden=!msg}
 async function download(type,all){
  if(busy||!data.length)return;
  busy=true;report('');$('more').open=false;
- const rows=all?data:[data[pos]],snapshot=JSON.parse(JSON.stringify(style)),saveAs=all?'Microglia_ABC36_mm10':stem(rows[0]);
+ const current=pos,rows=all?data:[data[pos]],snapshot=JSON.parse(JSON.stringify(style)),saveAs=all?'Microglia_ABC36_mm10':stem(rows[0]);
  document.querySelectorAll('.exports button').forEach(b=>b.disabled=true);
  try{
   if(type==='tsv'){save(tsv(rows),saveAs+'.tsv','text/tab-separated-values');return}
   if(type==='rna'){save(expressionTSV(rows),saveAs+'_RNA.tsv','text/tab-separated-values');return}
+  if(type==='bins'){
+   const mode=snapshot.mapping||'weighted',out=['locus\twindow\tmm10_chr\tstart\tend\tmapping\tWT_3mo_depth_RPM\tWT_21mo_depth_RPM\t5xFAD_3mo_depth_RPM'];
+   for(const d of rows){
+    const windows=all?Object.keys(d.coverage):['TE',snapshot.focusGene||'Neighborhood'];
+    for(const key of windows){
+     const {start,step,[mode]:arr}=d.coverage[key];
+     for(let i=0;i<arr[0].length;i++){
+      const lo=start+i*step;
+      out.push([d.ID,key,d.chrom,lo,lo+step,mode,arr[0][i],arr[1][i],arr[2][i]].join('\t'))
+     }
+    }
+   }
+   save(out.join('\n')+'\n',saveAs+'_RNA_coverage_'+mode+'.tsv','text/tab-separated-values');return
+  }
   let doc;const items=[];
   for(const [i,d] of rows.entries()){
    progress('Preparing '+type.toUpperCase()+'   ·   '+d.ID+'   ·   '+(i+1)+' of '+rows.length);
    await new Promise(resolve=>setTimeout(resolve,5));
-   const page=draw(d,snapshot),svg=exportSVG(page);
+   const page=draw(d,all&&d.ID!==rows[current]?.ID?{...snapshot,focusGene:''}:snapshot),svg=exportSVG(page);
    if(type==='svg')items.push([stem(d)+'.svg',svg]);
    else{
     if(!window.jspdf?.jsPDF)throw new Error('PDF library unavailable. Reload the page and try again.');
     const w=900,h=.75*page.H;
     if(!doc){
      doc=new window.jspdf.jsPDF({unit:'pt',orientation:'portrait',format:[w,h],compress:true,putOnlyUsedFonts:true});
-     doc.setProperties({title:'Microglia · '+saveAs,subject:'Mouse mm10, ATAC, WT reference H3K27ac, TE and gene RNA, and predicted ABC'})
+     doc.setProperties({title:'Microglia · '+saveAs,subject:'Mouse mm10, ATAC, WT reference H3K27ac, RNA-seq read coverage, and predicted ABC'})
     }else doc.addPage([w,h],'portrait');
     const tmp=document.createElement('div');
     tmp.innerHTML=svg.replaceAll('–','-').replaceAll('×','x');
@@ -195,8 +210,14 @@ function bind(){
  controls();selectTrack('zwt3');
  $('toggle').onclick=()=>sidebar($('editor').hidden);
  $('info').onclick=()=>$('guide').showModal();
- $('reset').onclick=()=>{style=defaults();$('geneLayout').value='genomic';for(const d of definitions)sync(d.id);render()};
- $('geneLayout').onchange=e=>{style.geneLayout=e.target.value;render()};
+ $('reset').onclick=()=>{style=defaults();$('focusGene').value='';$('mapping').value='weighted';for(const d of definitions)sync(d.id);render()};
+ $('mapping').onchange=e=>{style.mapping=e.target.value;render()};
+ $('focusGene').onchange=e=>{
+  style.focusGene=e.target.value;render();
+  if(mobile.matches)sidebar(false);
+  const c=$('canvas'),g=$('sheet').querySelector('[data-track="geneRNA0"]');
+  c.scrollTop+=g.getBoundingClientRect().top-c.getBoundingClientRect().top-80;
+ };
  $('editTE').onclick=()=>selectTrack('teRNA0',true);
  $('editGene').onclick=()=>selectTrack('geneRNA0',true);
  $('previous').onclick=()=>go(pos-1);$('next').onclick=()=>go(pos+1);
@@ -228,11 +249,12 @@ function bind(){
   const h=$('hint'),t=e.target,attr=t.dataset;
   let m=attr.tip;
   if(attr.array!=null){
-   const series=attr.window==='z'?data[pos].zoom:data[pos].wide;
+   const rna=attr.window.endsWith('RNA');
+   const series=rna?ABC36plot.rnaSeries(data[pos],style,attr.window):attr.window==='z'?data[pos].zoom:data[pos].wide;
    const box=t.getBoundingClientRect(),ar=series.tracks[+attr.array];
    const i=Math.max(0,Math.min(ar.length-1,Math.floor((e.clientX-box.left)*ar.length/box.width)));
    const a=series.start+i*series.step;
-   m=groups[+attr.array]+'   /   '+data[pos].chrom+':'+bp(a)+'–'+bp(a+series.step)+'   /   '+Number(ar[i].toPrecision(5))+(attr.array==='3'?' RPGC':' RPM')
+   m=(rna?'RNA-seq · ':'')+groups[+attr.array]+'   /   '+data[pos].chrom+':'+bp(a)+'–'+bp(a+series.step)+'   /   '+Number(ar[i].toPrecision(5))+(attr.array==='3'?' RPGC':' RPM')
   }
   h.hidden=!m;if(!m)return;
   h.textContent=m;
@@ -241,16 +263,29 @@ function bind(){
  };
  $('sheet').onmouseleave=()=>$('hint').hidden=true;
  $('canvas').onscroll=()=>$('hint').hidden=true;
- for(const [id,type,all] of [['savePdf','pdf',false],['saveSvg','svg',false],['table','tsv',false],['allPdf','pdf',true],['allSvg','svg',true],['allTable','tsv',true],['rnaTable','rna',false],['allRNA','rna',true]])$(id).onclick=()=>download(type,all);
+ for(const [id,type,all] of [['savePdf','pdf',false],['saveSvg','svg',false],['table','tsv',false],['allPdf','pdf',true],['allSvg','svg',true],['allTable','tsv',true],['rnaTable','rna',false],['allRNA','rna',true],['bins','bins',false],['allBins','bins',true]])$(id).onclick=()=>download(type,all);
  mobile.addEventListener('change',()=>sidebar(!mobile.matches));sidebar(!mobile.matches);
  window.onhashchange=jump
 }
 (async()=>{
  try{
   bind();
-  const req=await fetch('abc36.json?v=rna2');
+  const req=await fetch('abc36.json?v=bam3');
   if(!req.ok)throw new Error('Data request returned '+req.status);
-  data=await req.json();
+  const payload=await req.json();
+  if(!('DecompressionStream' in window))throw Error('Use a current browser with gzip support for these RNA tracks.');
+  await Promise.all(payload.map(async d=>{
+   const bytes=Uint8Array.from(atob(d.depthGz),c=>c.charCodeAt(0));
+   d.coverage=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+   delete d.depthGz;
+   for(const key of ['TE','Neighborhood',...Object.keys(d.rna.genes)]){
+    const v=d.coverage[key];
+    for(const method of ['weighted','unique']){
+     if(v[method].length!==3||v[method].some(a=>a.length*v.step!==v.end-v.start||a.some(n=>!Number.isFinite(n)||n<0)))throw Error('Coverage check failed at '+d.ID);
+    }
+   }
+  }));
+  data=payload;
   if(data.length!==36)throw new Error('Incomplete browser data');
   $('locus').replaceChildren(...data.map((d,i)=>new Option(title(d),i)));
   jump()

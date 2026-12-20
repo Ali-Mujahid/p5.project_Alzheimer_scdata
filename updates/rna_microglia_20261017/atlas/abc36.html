@@ -3,11 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TE genome browser · Glial aging atlas</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="abc36.css?v=rna2">
+<link rel="stylesheet" href="abc36.css?v=bam3">
 <script defer src="vendor/jspdf.umd.min.js"></script>
 <script defer src="svg2pdf.umd.min.js"></script>
-<script defer src="abc36_plot.js?v=rna2"></script>
-<script defer src="abc36.js?v=rna2"></script>
+<script defer src="abc36_plot.js?v=bam3"></script>
+<script defer src="abc36.js?v=bam3"></script>
 </head>
 <body>
 <header>
@@ -31,7 +31,8 @@
   <details id="more"><summary aria-label="More downloads">More ▾</summary><div>
    <button id="allSvg">All 36 SVGs · ZIP</button><button id="allPdf">All 36 pages · PDF</button>
    <button id="table">ABC scores · this locus</button><button id="allTable">ABC scores · all loci</button>
-   <button id="rnaTable">RNA · this locus (TSV)</button><button id="allRNA">RNA · all loci (TSV)</button>
+   <button id="bins">RNA coverage · visible windows</button><button id="allBins">RNA coverage · all windows</button>
+   <button id="rnaTable">RNA counts per million · this locus</button><button id="allRNA">RNA counts per million · all loci</button>
   </div></details>
  </div>
 </div>
@@ -45,7 +46,9 @@
    <div><h1>Track settings</h1><button id="reset">Reset all</button></div>
    <p>Click a track in the figure or choose one below. Settings carry across loci and exports.</p>
    <div class="rna-links"><button id="editTE">Edit TE RNA</button><button id="editGene">Edit gene RNA</button></div>
-   <label class="layout">Gene RNA layout <select id="geneLayout"><option value="genomic">Genomic spans</option><option value="columns">Gene columns</option></select></label>
+   <label class="layout">RNA reads <select id="mapping"><option value="weighted">1/NH weighted</option><option value="unique">Unique only</option></select></label>
+   <label class="layout">Gene zoom <select id="focusGene"><option value="">All genes</option></select></label>
+   <p id="rnaHint">Choose a gene to zoom in panel C. Click a coverage track to adjust its scale.</p>
   </div>
   <div id="settings"></div>
   <div class="tail">Scales affect the display only. An asterisk marks values above the displayed maximum.</div>
@@ -59,9 +62,11 @@
  <p><b>What can be scored?</b> Twenty-three loci have a full reference enhancer. Four have overlapping ATAC candidates, including two peaks at A01. Three use exploratory assay windows. Six have no qualifying regulatory interval. Their ABC scores are unavailable.</p>
  <p><b>ABC scores.</b> A score predicts the relative contribution of the complete regulatory interval to a particular promoter. It cannot isolate the effect of the repeat. RNA tracks are independent measurements and do not enter these scores.</p>
  <p><b>ATAC and H3K27ac.</b> Each ATAC profile averages per-base aligned depth per million mapped reads over four microglial mice. The WT female H3K27ac profile is shared across conditions.</p>
- <p><b>RNA in microglia.</b> Each value is the average across mice after dividing each mouse’s count by its total gene UMIs in millions. The RNA cohort includes 4 WT 3 mo, 3 WT 21 mo and 4 5xFAD mice. It retains the manuscript exclusion of WT_21mo_female_1. RNA and ATAC were measured in separate nuclei.</p>
- <p><b>TE RNA.</b> Each bar spans the annotated TE body and gives that copy’s IRescue assignment. Allocations can be fractional. A zero means no RNA was assigned in the included mice. The signal cannot establish autonomous transcription.</p>
- <p><b>Gene RNA.</b> Bar height shows normalized expression for the whole gene. Genomic spans use one representative transcript for position, with separate rows for overlapping models. Gene columns place the same values side by side. Multiple starts of one gene share its expression estimate. Neither RNA display represents base-by-base read coverage.</p>
+ <p><b>Microglial RNA-seq.</b> Panels A and C plot coverage from the microglia-selected RNA BAMs for 4 WT 3 mo, 3 WT 21 mo and 4 5xFAD animals. The manuscript exclusion of WT_21mo_female_1 applies to RNA. RNA and ATAC were measured in separate nuclei.</p>
+ <p><b>Reading the signal.</b> Each genomic bin shows mean aligned read depth per million mapped read ends, normalized within mouse before averaging equally across mice. Both mates contribute aligned bases, with no UMI collapse. Splice gaps, deletions and clipped sequence contribute no depth. QC-failed and supplementary alignments are excluded.</p>
+ <p><b>Mapping.</b> The default assigns weight 1/NH to each reported alignment, including alternatives. Unique only retains NH = 1. Each view uses the corresponding genome-wide read-weight total per mouse. Read overlap at a repeat can arise from surrounding transcription or mapping ambiguity and does not establish independent TE transcription.</p>
+ <p><b>TE and gene windows.</b> Panel A highlights the annotated TE body within a larger 20 bp-bin track. The mouse tally uses exact TE boundaries. Panel C covers the full associated gene spans, extending the view of B where necessary. Choose a gene to see its RNA profile with flanks. A triangle marks the TE when it is in view. A flat trace means no aligned bases under the selected mapping rule.</p>
+ <p><b>Downloads.</b> Coverage tables use mm10 half-open coordinates and the selected mapping rule. The separate RNA count tables retain per-copy IRescue estimates and gene counts normalized per million gene UMIs. Gene zoom applies to that locus only. Batch figures use the overview for other loci.</p>
  <p><b>Editing.</b> Automatic ATAC scales match within each panel. Use a fixed maximum to compare across loci. Asterisks flag saturation. For intervals and gene models the size controls change symbol thickness and row height while genomic coordinates stay aligned. Use the zoom selector to enlarge the entire plot. The arrow keys navigate loci. The More menu exports all plots with the current settings.</p>
  <p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE212606">Mouse RNA and ATAC</a> · <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE231402">WT H3K27ac</a> · <a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/database/">mm10 RefSeq</a> · <a href="https://doi.org/10.1038/s41588-019-0538-0">ABC framework</a></p>
 </dialog>

@@ -61,3 +61,8 @@ dialog h2{margin:0}.close{float:right}
 .rna-links button:hover{background:#d9eeeb}
 .layout{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:550;gap:4px}
 .layout select{font-size:12px;font-weight:400;padding:6px}
+
+.layout{margin:8px 0}
+.layout select{width:148px}
+#rnaHint{font-size:12px}
+#more>div{max-height:68vh;overflow:auto}

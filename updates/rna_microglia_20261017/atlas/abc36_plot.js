@@ -12,11 +12,11 @@ function define(id,group,label,color,height,kind='signal',mode='linear'){
 define('te','A  /  Close-up','TE body','#ac437e',32,'body');
 define('enh','A  /  Close-up','Regulatory interval',accent,32,'body');
 for(let i=0;i<4;i++)define('z'+keys[i],'A  /  Close-up',i===3?'H3K27ac · WT reference':'ATAC · '+groups[i],palette[i],45);
-for(let i=0;i<3;i++)define('teRNA'+i,'A  /  TE RNA','TE RNA · '+groups[i],palette[i],34,'rna');
+for(let i=0;i<3;i++)define('teRNA'+i,'A  /  TE RNA','TE RNA · '+groups[i],palette[i],54,'rna');
 for(let i=0;i<3;i++)define('score'+keys[i],'A  /  ABC bars','ABC · '+groups[i],palette[i],26,'abc');
 for(let i=0;i<4;i++)define('w'+keys[i],'B  /  Neighborhood',i===3?'H3K27ac · WT reference':'ATAC · '+groups[i],palette[i],32);
 define('genes','B  /  Neighborhood','Gene models','#183f59',36,'genes');
-for(let i=0;i<3;i++)define('geneRNA'+i,'C  /  Gene RNA','Gene RNA · '+groups[i],palette[i],46,'rna');
+for(let i=0;i<3;i++)define('geneRNA'+i,'C  /  Gene RNA','Gene RNA · '+groups[i],palette[i],60,'rna');
 const defaults=()=>Object.fromEntries(definitions.map(d=>[d.id,{color:d.color,height:d.height,mode:d.mode,limit:null,size:d.kind==='body'?14:9}]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const F=x=>String(+x.toFixed(3)), bp=x=>Math.round(x).toLocaleString('en-US'), val=x=>String(+x.toPrecision(4));
@@ -25,7 +25,11 @@ const nice=v=>{if(!v)return 1;const unit=10**Math.floor(Math.log10(v));return +(
 const fraction=(x,max,m)=>{const a=Math.max(0,Math.min(x/max,1));return m==='sqrt'?Math.sqrt(a):m==='log'?Math.log10(1+9*a):a};
 const modeLabel=m=>({linear:'linear',sqrt:'sqrt',log:'log'}[m]);
 const tint=(aa,bb,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(aa.slice(i,i+2),16)*(1-t)+parseInt(bb.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
-const rnaValue=v=>!v?'0':v<0.01?String(+v.toPrecision(3)):v<10?v.toFixed(2):v.toFixed(1);
+function rnaSeries(d,s,prefix){
+ const key=prefix==='teRNA'?'TE':s.focusGene && d.coverage[s.focusGene]?s.focusGene:'Neighborhood';
+ const v=d.coverage[key];
+ return {key,start:v.start,end:v.end,step:v.step,tracks:v[s.mapping||'weighted']};
+}
 function draw(d,s){
  const parts=[],info={},L=40,R=1160,X=198,W=962,Z=826;
  const push=x=>parts.push(x);
@@ -64,6 +68,8 @@ function draw(d,s){
  const status={'full enhancer':'Hamagami enhancer','ATAC candidate':'ATAC peak candidate','exploratory only':'Exploratory reference','unscored':'No assigned element'}[d.interpretation];
  const selected=d.pairs.find(q=>q.focus),el=selected&&d.elements.find(k=>k.element===selected.element);
  const mid=selected?selected.mid:Math.floor((d.te_start+d.te_end)/2);
+ const tz=rnaSeries(d,s,'teRNA'),gw=rnaSeries(d,s,'geneRNA'),unique=s.mapping==='unique';
+ const mapping=unique?'unique alignments':'1/NH weighted';
  const z=d.zoom,w=d.wide,px=v=>X+(v-z.start)/(z.end-z.start)*(Z-X),rx=v=>X+(v-w.start)/(w.end-w.start)*W;
  const chrom=(a,b)=>d.chrom+':'+bp(a)+'–'+bp(b);
  text(L,31,'MOUSE MICROGLIA     /     REGULATORY LOCI     /     mm10',13,accent,true);
@@ -71,7 +77,7 @@ function draw(d,s){
  text(L,71,d.ID,29,s.te.color,true);text(120,71,d.repeat,29,ink,true);
  text(R,69,'TE body    '+chrom(d.te_start,d.te_end)+'    ('+d.strand+')',16,mut,false,'end');line(L,86,R,86,ink,1.4);
  header(114,'A','Repeat and regulatory interval',bp(z.end-z.start)+' bp view    /    20 bp bins    /    4 mice per ATAC group');
- const yz=130,ys=yz+s.te.height+s.enh.height+6;
+ const yz=130,ys=yz+s.te.height+s.enh.height+26;
  const za=ys+keys.reduce((a,k)=>a+s['z'+k].height+8,0)-8;
  const fx=px(d.te_start),fy=px(d.te_end);
  rect(fx,yz,fy-fx,za-yz,tint(s.te.color,'#ffffff',.9));
@@ -94,11 +100,12 @@ function draw(d,s){
  function assaySet(obj,prefix,rr,y){
   const autoA=nice(Math.max(...obj.tracks.slice(0,3).map(a=>Math.max(...a))));
   obj.tracks.forEach((a,i)=>{
-   const id=prefix+keys[i],c=s[id],h=c.height,by=y+h,st=(rr-X)/a.length;
+   const rna=prefix.endsWith('RNA'),id=prefix+(rna?i:keys[i]),c=s[id],h=c.height,by=y+h,st=(rr-X)/a.length;
    const sc=scale(id,i<3?autoA:nice(Math.max(...a)),a);
    begin(id,L,y-2,rr-L,h+4);
    text(L,y+h/2+4,groups[i],14,c.color,true);
    text(X-9,y+h/2+4,sc.label,Math.min(11.8,145/sc.label.length),sc.clip?brown:mut,false,'end');
+   if(rna&&!a.some(Boolean))text(X+8,y+h/2+4,'No aligned bases in this window',12,mut);
    let path='M'+X+' '+F(by);
    a.forEach((v,j)=>{path+='V'+F(by-h*fraction(v,sc.max,c.mode))+'H'+F(X+st*(j+1))});
    push('<path fill="'+c.color+'" d="'+path+'V'+F(by)+'Z"/>');
@@ -107,29 +114,18 @@ function draw(d,s){
    end(); y+=h+8
   });return y-8
  }
+ text(L,ys-8,'ATAC-seq',12,mut,true);
  assaySet(z,'z',Z,ys);
- const maxTE=nice(Math.max(...d.rna.te));
- text(L,za+24,'TE RNA',13,ink,true);
- text(X,za+24,'IRescue assignments per million gene UMIs   /   one value per TE copy',12.6,mut);
- let zy=za+36;
- d.rna.te.forEach((v,i)=>{
-  const id='teRNA'+i,c=s[id],h=c.height,by=zy+h,sc=scale(id,maxTE,[v]);
-  begin(id,L,zy-1,Z-L,h+3);
-  text(L,zy+h/2+4,groups[i],14,c.color,true);
-  text(X-9,zy+h/2+4,sc.label,Math.min(11.8,142/sc.label.length),sc.clip?brown:mut,false,'end');
-  line(X,by,Z,by,'#abbfc9',.8);
-  const height=h*fraction(v,sc.max,c.mode);
-  rect(fx,zy,fy-fx,h,tint(c.color,'#ffffff',.92));
-  rect(fx,by-height,fy-fx,height,c.color,'TE RNA · '+d.repeat+' · '+groups[i]+'   /   '+val(v)+' per million gene UMIs',' data-rna="'+v+'"');
-  line(fx,by,fy,by,c.color,1.3);
-  const after=Z-fy>85;
-  text(after?fy+9:fx-9,zy+h/2+4,rnaValue(v),13.3,ink,true,after?'start':'end');
-  end();zy+=h+7
- });
- axis(X,Z,zy-7,z.start,z.end,4,false);text(L,zy+13,d.chrom+'   /   bp',12,mut);
- text(L,zy+37,'ATAC shows mean aligned depth per million mapped reads. The WT H3K27ac reference uses RPGC.',13,mut);
+ text(L,za+25,'TE RNA-seq',13.5,ink,true);
+ text(X,za+25,'Aligned depth per million reads    /    '+mapping+'    /    20 bp bins',12.8,mut);
+ const topRNA=za+36,baseRNA=topRNA+tz.tracks.reduce((tot,_,i)=>tot+s['teRNA'+i].height+8,0)-8;
+ rect(fx,topRNA,fy-fx,baseRNA-topRNA,tint(s.te.color,'#ffffff',.90));
+ const zy=assaySet(tz,'teRNA',Z,topRNA);
+ for(const x of [fx,fy])line(x,topRNA,x,zy,s.te.color,.9,'3 4');
+ axis(X,Z,zy,z.start,z.end,4,false);text(L,zy+21,d.chrom+'   /   bp',12,mut);
+ text(L,zy+46,'ATAC shows mean aligned depth per million mapped reads. The WT H3K27ac reference uses RPGC.',13,mut);
  const right=862;
- let bottom=zy+54;
+ let bottom=zy+64,legendY=340;
  if(selected){
   text(right,148,'SELECTED PROMOTER',12,accent,true);text(right,178,selected.gene,23,ink,true,'start',true);
   text(right,201,'TSS '+bp(selected.tss)+'    /    '+(Math.abs(mid-selected.tss)/1000).toFixed(1)+' kb away',13,mut);
@@ -146,12 +142,22 @@ function draw(d,s){
   text(right,by+16,'Predictions for the complete interval',13,mut);line(right,by+29,R,by+29);
   text(right,by+52,el.element,14,s.enh.color,true);text(right,by+73,chrom(el.start,el.end),13,ink);
   text(right,by+94,bp(el.overlap_bp)+' bp overlap   /   '+(100*el.overlap_bp/(d.te_end-d.te_start)).toFixed(1)+'% of TE',13,mut);
-  bottom=Math.max(bottom,by+112)
+  legendY=by+117
  }else{
   text(right,150,'NO ABC SCORE',13,brown,true);text(right,185,d.genes,19,ink,true,'start',true);
   ['No qualifying regulatory interval','overlaps this repeat.','RNA is shown independently.','Missing scores do not imply inactivity.'].forEach((a,i)=>text(right,218+22*i,a,14,mut));
   bottom=Math.max(bottom,330)
  }
+ const qy=Math.max(legendY,bottom-133);
+ bottom=Math.max(bottom,qy+132);
+ line(right,qy-16,R,qy-16);
+ text(right,qy,'READS OVER THE TE BODY',12,accent,true);
+ text(right,qy+20,'Mice with at least one aligned base',12.5,mut);
+ d.teOverlap[unique?'unique':'weighted'].forEach((n,j)=>{
+  text(right,qy+44+j*21,groups[j],13,s['teRNA'+j].color,true);
+  text(R,qy+44+j*21,n+' / '+[4,3,4][j],13,ink,true,'end')
+ });
+ text(right,qy+109,'Flanking reads are excluded from this count.',12,mut);
  line(843,130,843,bottom-12);line(L,bottom,R,bottom);
  let y=bottom+30;
  header(y,'B','Promoter neighborhood',bp((w.end-w.start)/1000)+' kb view    /    '+bp(w.step)+' bp signal bins');
@@ -168,8 +174,11 @@ function draw(d,s){
  y+=13;
  const genes=new Map();
  for(const g of d.genesets){if(!genes.has(g.gene))genes.set(g.gene,[]);genes.get(g.gene).push(g)}
+ function geneModels(y,region,focus){
+ const rx=v=>X+(v-region.start)/(region.end-region.start)*W;
  const models=[];
  for(const [gene,transcripts] of genes){
+  if(focus && gene!==focus)continue;
   const q=transcripts.find(t=>t.gene===selected?.gene&&t.TSS===selected.tss)||transcripts.slice().sort((a,b)=>Math.abs(a.TSS-mid)-Math.abs(b.TSS-mid))[0];
   const starts=transcripts.map(t=>rx(t.TSS)),left=Math.max(X,rx(q.txStart)),right=Math.min(R,rx(q.txEnd));
   const lw=9.6*gene.length+12,label=Math.max(X,Math.min(rx(q.TSS)-lw/2,R-lw));
@@ -195,61 +204,28 @@ function draw(d,s){
   }
   for(const x of starts)flag(x,cy-gs/2+1,q.gene===selected?.gene&&Math.abs(rx(selected.tss)-x)<.1?geneColor:'#869caa')
  }
- end();y+=lanes.length*gh+18;
+ end();return y+lanes.length*gh+18
+ }
+ y=geneModels(y,w,null);
  flag(X+4,y-2,anchorColor);text(X+15,y,selected?'Element midpoint':'TE midpoint',12.6,mut);
  if(selected){flag(X+162,y-2,geneColor);text(X+173,y,'Selected start',12.6,mut)}
  text(R,y,'One RefSeq transcript per gene. Triangles mark supplied starts.',12.5,mut,false,'end');
  axis(X,R,y+13,w.start,w.end,5,true);text(L,y+34,d.chrom+'   /   Mb',12,mut);
  y+=51;line(L,y,R,y);y+=31;
- const columns=s.geneLayout==='columns';
- header(y,'C','Associated gene RNA', 'Mean gene UMIs per million gene UMIs    /    4, 3 and 4 RNA mice');
- y+=23;
- text(L,y,columns?'One column per gene in genomic order. Alternative starts share one gene estimate.':'Each bar spans one representative transcript. Height shows expression for the whole gene. Overlapping genes use separate rows.',13,mut);
- y+=18;
- const geneMax=nice(Math.max(...Object.values(d.rna.genes).flat()));
- const slots=columns?1:lanes.length;
- const arranged=models.slice().sort((a,b)=>a.q.TSS-b.q.TSS);
- const bars=arranged.map((o,i)=>{
-  const center=columns?X+(i+.5)*W/arranged.length:o.label+(9.6*o.q.gene.length+12)/2;
-  const width=columns?Math.min(135,W/arranged.length*.66):Math.max(.95,o.right-o.left);
-  const x=columns?center-width/2:o.left;
-  return {x,width,center,lane:columns?0:o.lane,gene:o.q.gene,transcript:o.q.transcript}
- });
- const lineHeight=[0,1,2].reduce((v,i)=>v+s['geneRNA'+i].height+8,0);
- for(let k=0;k<slots;k++){
-  const row=bars.filter(q=>q.lane===k);
-  for(const a of row){
-   if(a.gene===selected?.gene){
-    const sw=columns?W/arranged.length-2:Math.max(a.width,9.6*a.gene.length+10);
-    const sx=columns?a.center-sw/2:Math.max(X,Math.min(a.x,a.center-sw/2));
-    rect(sx,y,Math.min(R-sx,columns?sw:Math.max(sw,a.x+a.width-sx)),lineHeight+16,'#f1f8f6')
-   }
-   text(a.center,y+13,a.gene,13.2,a.gene===selected?.gene?accent:ink,true,'middle',true);
-  }
-  y+=20;
-  for(let i=0;i<3;i++){
-   const id='geneRNA'+i,c=s[id],h=c.height,by=y+h;
-   const sc=scale(id,geneMax,Object.values(d.rna.genes).map(a=>a[i]));
-   begin(id,L,y-1,R-L,h+4);
-   text(L,y+h/2+4,groups[i],14,c.color,true);
-   text(X-9,y+h/2+4,sc.label,Math.min(11.8,142/sc.label.length),sc.clip?brown:mut,false,'end');
-   line(X,by,R,by,'#b4c6ce',.8);
-   for(const a of row){
-    const v=d.rna.genes[a.gene][i],bh=(h-15)*fraction(v,sc.max,c.mode);
-    const tip=a.gene+'   /   '+groups[i]+'   /   '+val(v)+' gene UMIs per million';
-    const ht=h-15;
-    rect(a.x,by-ht,a.width,ht,tint(c.color,'#ffffff',.92),tip);
-    rect(a.x,by-bh,a.width,bh,c.color,tip,' data-gene="'+esc(a.gene)+'" data-rna="'+v+'"');
-    line(a.x,by,a.x+a.width,by,c.color,1.3);
-    text(a.center,y+11.7,rnaValue(v),12.8,ink,false,'middle');
-   }
-   end();y+=h+8;
-  }
-  if(k<slots-1)y+=9
- }
- if(!columns){axis(X,R,y-8,w.start,w.end,5,true);text(L,y+13,d.chrom+'   /   Mb',12,mut);y+=22}
- text(L,y+12,'RNA values are mouse means in WT 3 mo, WT 21 mo and 5xFAD, respectively. A zero means no assigned RNA in the included mice.',12.6,mut);
- y+=27;
+ const focus=gw.key==='Neighborhood'?null:gw.key;
+ header(y,'C','Associated gene RNA-seq', (focus||'All associated genes')+'    /    '+bp(gw.step)+' bp bins    /    '+mapping);
+ text(L,y+23,'Mean aligned depth per million reads    /    4 WT 3 mo, 3 WT 21 mo and 4 5xFAD mice',13,mut);
+ y+=36;
+ const gx=v=>X+(v-gw.start)/(gw.end-gw.start)*W;
+ const marks=[Math.max(X,gx(d.te_start)),Math.min(R,gx(d.te_end))];
+ const geneTop=y,geneBase=y+gw.tracks.reduce((tot,_,i)=>tot+s['geneRNA'+i].height+8,0)-8;
+ if(marks[1]>marks[0])rect(marks[0],geneTop,Math.max(1,marks[1]-marks[0]),geneBase-geneTop,tint(s.te.color,'#ffffff',.85));
+ y=assaySet(gw,'geneRNA',R,y);
+ if(marks[1]>marks[0])flag((marks[0]+marks[1])/2,geneTop-2,s.te.color);
+ y=geneModels(y+12,gw,focus);
+ axis(X,R,y-7,gw.start,gw.end,5,true);text(L,y+14,d.chrom+'   /   Mb',12,mut);
+ text(L,y+38,'RNA-seq shows aligned read blocks across each window. Overlap alone cannot identify the transcript of origin.',12.8,mut);
+ y+=54;
  line(L,y,R,y);y+=31;
  header(y,'D',selected?'Promoters and ABC predictions':'Promoters in view',selected?'Highlighted row matches the selected pair':'No eligible interval for ABC scoring');
  const xs=[49,309,445,603,765,921,1077];
@@ -281,5 +257,5 @@ function draw(d,s){
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="'+H+'" viewBox="0 0 1200 '+H+'" font-family="Helvetica, Arial, sans-serif"><title>'+esc(d.ID+' / '+d.repeat+' — microglia')+'</title><rect width="1200" height="'+H+'" fill="#ffffff"/>'+parts.join('')+'</svg>';
  return {svg,info,H}
 }
-return {definitions,defaults,draw,esc,groups,bp};
+return {definitions,defaults,draw,esc,groups,bp,rnaSeries};
 })();
