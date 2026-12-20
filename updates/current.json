@@ -4,6 +4,36 @@
   "base_inventory_sha256": "747be4710cb6255880acc1676917a8f317f688e37929f0a73718be49fb4cc439",
   "files": [
     {
+      "http_path": "/full_workflow_20261014/atlas_preview/abc36.css",
+      "path": "updates/rna_microglia_20261017/atlas/abc36.css",
+      "bytes": 6697,
+      "sha256": "ebc814afe6329a771e662355f52d0fa54073b5d769cd418e37b4fa19c54ae467"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/abc36.html",
+      "path": "updates/rna_microglia_20261017/atlas/abc36.html",
+      "bytes": 5227,
+      "sha256": "8c1202d2d03b9057af2bb22df1bbf8b84b7e6fdf0197fabcba6e22e539272609"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/abc36.js",
+      "path": "updates/rna_microglia_20261017/atlas/abc36.js",
+      "bytes": 13331,
+      "sha256": "343424dcf006eb4d8dd45e7280c5b52d56cd0f58e9ac79a8433f9986cc3defbf"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/abc36.json",
+      "path": "updates/rna_microglia_20261017/atlas/abc36.json",
+      "bytes": 2455081,
+      "sha256": "1ac61f4c78e1b2de5dfb27384f1f0f2e856ad1a2abbf8f10f1d85c5aea16e206"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/abc36_plot.js",
+      "path": "updates/rna_microglia_20261017/atlas/abc36_plot.js",
+      "bytes": 18165,
+      "sha256": "af394e12216e4b3433c9d710481d223136e24506056e757c9954652fad8b18fd"
+    },
+    {
       "http_path": "/full_workflow_20261014/atlas_preview/app.js",
       "path": "updates/rna_microglia_20261017/atlas/app.js",
       "bytes": 38704,
@@ -3372,8 +3402,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 216696,
-      "sha256": "647528af7bf64ea97a944e89edbfa0b04b7b6d8efcf6b78407d71425d1cb8769"
+      "bytes": 217723,
+      "sha256": "db4415c2d3b953d87d446df53b5ba6ff5047b2c83690e5a27f522837899a4b32"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",
