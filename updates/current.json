@@ -6,32 +6,32 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/abc36.css",
       "path": "updates/rna_microglia_20261017/atlas/abc36.css",
-      "bytes": 6697,
-      "sha256": "ebc814afe6329a771e662355f52d0fa54073b5d769cd418e37b4fa19c54ae467"
+      "bytes": 7074,
+      "sha256": "e408b871b4ebaa563a072840548343aacc6f2d6a4c4cefd1484a0be535d0a81b"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/abc36.html",
       "path": "updates/rna_microglia_20261017/atlas/abc36.html",
-      "bytes": 5227,
-      "sha256": "8c1202d2d03b9057af2bb22df1bbf8b84b7e6fdf0197fabcba6e22e539272609"
+      "bytes": 5896,
+      "sha256": "03f2684d2c80b86463f8e726c8f255553470971ed1c0c4f9e9d031c8e51d1610"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/abc36.js",
       "path": "updates/rna_microglia_20261017/atlas/abc36.js",
-      "bytes": 13331,
-      "sha256": "343424dcf006eb4d8dd45e7280c5b52d56cd0f58e9ac79a8433f9986cc3defbf"
+      "bytes": 14095,
+      "sha256": "63d8984cab0fa1f7f30d8a8bf535378fb5e74911e57318ca1aa7d0b50194af7a"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/abc36.json",
       "path": "updates/rna_microglia_20261017/atlas/abc36.json",
-      "bytes": 2455081,
-      "sha256": "1ac61f4c78e1b2de5dfb27384f1f0f2e856ad1a2abbf8f10f1d85c5aea16e206"
+      "bytes": 2179345,
+      "sha256": "35a2c151bfcb23cbac59e9e5d298110c520d8207ad2d1b1e360b888d892e2ecc"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/abc36_plot.js",
       "path": "updates/rna_microglia_20261017/atlas/abc36_plot.js",
-      "bytes": 18165,
-      "sha256": "af394e12216e4b3433c9d710481d223136e24506056e757c9954652fad8b18fd"
+      "bytes": 17862,
+      "sha256": "5b079364768183f05b5b3528259b4c11f2b17f39daf5a81d7ba8474aed64b6b4"
     },
     {
       "http_path": "/full_workflow_20261014/atlas_preview/app.js",
@@ -3402,8 +3402,8 @@
     {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 217723,
-      "sha256": "db4415c2d3b953d87d446df53b5ba6ff5047b2c83690e5a27f522837899a4b32"
+      "bytes": 217706,
+      "sha256": "6ffb1f540e72bcb57763e57b1614458f867391c6c0532d0807e1e14e85a44959"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",

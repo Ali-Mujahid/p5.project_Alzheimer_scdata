@@ -1,23 +1,23 @@
 /* Mouse-only ABC36 browser. Numeric transforms apply to drawing coordinates only. */
 window.ABC36plot = (() => {
 'use strict';
-const ink='#172f40',mut='#50667a',rule='#d8e3e8',accent='#00786b',brown='#985320',masked='#d2d9df';
+const ink='#172f40',mut='#50667a',rule='#d8e3e8',accent='#00786b',brown='#985320';
 const groups=['WT 3 mo','WT 21 mo','5xFAD','H3K27ac'],palette=['#316fa5','#008575','#cf5926','#7953a1'];
-const ages=['8 weeks','18 months'],keys=['wt3','wt21','fad','h3'];
+const keys=['wt3','wt21','fad','h3'];
 const definitions=[];
 function define(id,group,label,color,height,kind='signal',mode='linear'){
- const bounds={body:[18,100],genes:[30,96],signal:[18,200],map:[80,360],abc:[20,54]}[kind];
+ const bounds={body:[18,100],genes:[30,96],signal:[18,200],rna:[24,200],abc:[20,54]}[kind];
  definitions.push({id,group,label,color,height,kind,mode,min:bounds[0],max:bounds[1]});
 }
 define('te','A  /  Close-up','TE body','#ac437e',32,'body');
 define('enh','A  /  Close-up','Regulatory interval',accent,32,'body');
 for(let i=0;i<4;i++)define('z'+keys[i],'A  /  Close-up',i===3?'H3K27ac · WT reference':'ATAC · '+groups[i],palette[i],45);
+for(let i=0;i<3;i++)define('teRNA'+i,'A  /  TE RNA','TE RNA · '+groups[i],palette[i],34,'rna');
 for(let i=0;i<3;i++)define('score'+keys[i],'A  /  ABC bars','ABC · '+groups[i],palette[i],26,'abc');
 for(let i=0;i<4;i++)define('w'+keys[i],'B  /  Neighborhood',i===3?'H3K27ac · WT reference':'ATAC · '+groups[i],palette[i],32);
 define('genes','B  /  Neighborhood','Gene models','#183f59',36,'genes');
-for(let i=0;i<2;i++)define('contact'+i,'B  /  Neighborhood','Contact · '+ages[i],palette[i],41);
-for(let i=0;i<2;i++)define('map'+i,'C  /  Contact matrices',ages[i]+' · ICE','#370e27',160,'map','sqrt');
-const defaults=()=>Object.fromEntries(definitions.map(d=>[d.id,{color:d.color,height:d.height,mode:d.mode,limit:null,size:d.kind==='body'?14:9,low:'#fffcef'}]));
+for(let i=0;i<3;i++)define('geneRNA'+i,'C  /  Gene RNA','Gene RNA · '+groups[i],palette[i],46,'rna');
+const defaults=()=>Object.fromEntries(definitions.map(d=>[d.id,{color:d.color,height:d.height,mode:d.mode,limit:null,size:d.kind==='body'?14:9}]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const F=x=>String(+x.toFixed(3)), bp=x=>Math.round(x).toLocaleString('en-US'), val=x=>String(+x.toPrecision(4));
 const score=x=>x==null?'n/a':x<.00005?'<0.0001':x.toFixed(4);
@@ -25,11 +25,7 @@ const nice=v=>{if(!v)return 1;const unit=10**Math.floor(Math.log10(v));return +(
 const fraction=(x,max,m)=>{const a=Math.max(0,Math.min(x/max,1));return m==='sqrt'?Math.sqrt(a):m==='log'?Math.log10(1+9*a):a};
 const modeLabel=m=>({linear:'linear',sqrt:'sqrt',log:'log'}[m]);
 const tint=(aa,bb,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(aa.slice(i,i+2),16)*(1-t)+parseInt(bb.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
-function heat(v,c,m){
- if(v==null)return masked;
- const a=c.low==='#fffcef'&&c.color==='#370e27'?[c.low,'#fee3a8','#fa9f5b','#db462a','#7a142d',c.color]:[c.low,tint(c.low,c.color,.29),tint(c.low,c.color,.65),c.color];
- const p=fraction(v,m,c.mode)*(a.length-1),i=Math.min(Math.floor(p),a.length-2);return tint(a[i],a[i+1],p-i)
-}
+const rnaValue=v=>!v?'0':v<0.01?String(+v.toPrecision(3)):v<10?v.toFixed(2):v.toFixed(1);
 function draw(d,s){
  const parts=[],info={},L=40,R=1160,X=198,W=962,Z=826;
  const push=x=>parts.push(x);
@@ -69,8 +65,6 @@ function draw(d,s){
  const selected=d.pairs.find(q=>q.focus),el=selected&&d.elements.find(k=>k.element===selected.element);
  const mid=selected?selected.mid:Math.floor((d.te_start+d.te_end)/2);
  const z=d.zoom,w=d.wide,px=v=>X+(v-z.start)/(z.end-z.start)*(Z-X),rx=v=>X+(v-w.start)/(w.end-w.start)*W;
- const n=(w.end-w.start)/25000,view=Math.floor((mid-w.start)/25000),target=selected?Math.floor((selected.tss-w.start)/25000):-1;
- function pixel(age,a,b){const i=Math.min(a,b),j=Math.max(a,b);return d.maps[age][i*n-i*(i-1)/2+j-i]}
  const chrom=(a,b)=>d.chrom+':'+bp(a)+'–'+bp(b);
  text(L,31,'MOUSE MICROGLIA     /     REGULATORY LOCI     /     mm10',13,accent,true);
  text(R,31,status,14,el&&el.source!=='Reference only'?accent:brown,true,'end');
@@ -113,10 +107,29 @@ function draw(d,s){
    end(); y+=h+8
   });return y-8
  }
- assaySet(z,'z',Z,ys);axis(X,Z,za,z.start,z.end,4,false);text(L,za+20,d.chrom+'   /   bp',12,mut);
- text(L,za+44,'ATAC shows mean aligned depth per million mapped reads. The WT H3K27ac reference uses RPGC.',13,mut);
+ assaySet(z,'z',Z,ys);
+ const maxTE=nice(Math.max(...d.rna.te));
+ text(L,za+24,'TE RNA',13,ink,true);
+ text(X,za+24,'IRescue assignments per million gene UMIs   /   one value per TE copy',12.6,mut);
+ let zy=za+36;
+ d.rna.te.forEach((v,i)=>{
+  const id='teRNA'+i,c=s[id],h=c.height,by=zy+h,sc=scale(id,maxTE,[v]);
+  begin(id,L,zy-1,Z-L,h+3);
+  text(L,zy+h/2+4,groups[i],14,c.color,true);
+  text(X-9,zy+h/2+4,sc.label,Math.min(11.8,142/sc.label.length),sc.clip?brown:mut,false,'end');
+  line(X,by,Z,by,'#abbfc9',.8);
+  const height=h*fraction(v,sc.max,c.mode);
+  rect(fx,zy,fy-fx,h,tint(c.color,'#ffffff',.92));
+  rect(fx,by-height,fy-fx,height,c.color,'TE RNA · '+d.repeat+' · '+groups[i]+'   /   '+val(v)+' per million gene UMIs',' data-rna="'+v+'"');
+  line(fx,by,fy,by,c.color,1.3);
+  const after=Z-fy>85;
+  text(after?fy+9:fx-9,zy+h/2+4,rnaValue(v),13.3,ink,true,after?'start':'end');
+  end();zy+=h+7
+ });
+ axis(X,Z,zy-7,z.start,z.end,4,false);text(L,zy+13,d.chrom+'   /   bp',12,mut);
+ text(L,zy+37,'ATAC shows mean aligned depth per million mapped reads. The WT H3K27ac reference uses RPGC.',13,mut);
  const right=862;
- let bottom=za+54;
+ let bottom=zy+54;
  if(selected){
   text(right,148,'SELECTED PROMOTER',12,accent,true);text(right,178,selected.gene,23,ink,true,'start',true);
   text(right,201,'TSS '+bp(selected.tss)+'    /    '+(Math.abs(mid-selected.tss)/1000).toFixed(1)+' kb away',13,mut);
@@ -130,19 +143,18 @@ function draw(d,s){
    text(1076,cy+4,score(v),13,ink,true,'end');text(R,cy+4,sc.label,Math.min(10.5,132/sc.label.length),sc.clip?brown:mut,false,'end');
    end();by+=h
   });
-  text(right,by+16,'5xFAD uses the 8-week WT map.',13,mut);line(right,by+29,R,by+29);
+  text(right,by+16,'Predictions for the complete interval',13,mut);line(right,by+29,R,by+29);
   text(right,by+52,el.element,14,s.enh.color,true);text(right,by+73,chrom(el.start,el.end),13,ink);
   text(right,by+94,bp(el.overlap_bp)+' bp overlap   /   '+(100*el.overlap_bp/(d.te_end-d.te_start)).toFixed(1)+'% of TE',13,mut);
-  text(right,by+119,selected.bins===0?'Same bin. Contact is unresolved.':selected.bins===1?'Adjacent 25 kb contact bins':'Contact bins are '+selected.bins+' steps apart',13.5,selected.bins?mut:brown,true);
-  bottom=Math.max(bottom,by+132)
+  bottom=Math.max(bottom,by+112)
  }else{
   text(right,150,'NO ABC SCORE',13,brown,true);text(right,185,d.genes,19,ink,true,'start',true);
-  ['No qualifying regulatory interval','overlaps this repeat.','The TE midpoint anchors the contact','profile for context only.','Missing scores do not imply inactivity.'].forEach((a,i)=>text(right,218+22*i,a,14,mut));
+  ['No qualifying regulatory interval','overlaps this repeat.','RNA is shown independently.','Missing scores do not imply inactivity.'].forEach((a,i)=>text(right,218+22*i,a,14,mut));
   bottom=Math.max(bottom,330)
  }
  line(843,130,843,bottom-12);line(L,bottom,R,bottom);
  let y=bottom+30;
- header(y,'B','Promoter neighborhood',bp((w.end-w.start)/1000)+' kb view    /    '+bp(w.step)+' bp signal bins    /    25 kb contacts');
+ header(y,'B','Promoter neighborhood',bp((w.end-w.start)/1000)+' kb view    /    '+bp(w.step)+' bp signal bins');
  y+=28;
  const wideEnd=y+keys.reduce((a,k)=>a+s['w'+k].height+8,0)-8;
  text(L,y-8,'ATAC-seq',12,mut,true);
@@ -187,80 +199,83 @@ function draw(d,s){
  flag(X+4,y-2,anchorColor);text(X+15,y,selected?'Element midpoint':'TE midpoint',12.6,mut);
  if(selected){flag(X+162,y-2,geneColor);text(X+173,y,'Selected start',12.6,mut)}
  text(R,y,'One RefSeq transcript per gene. Triangles mark supplied starts.',12.5,mut,false,'end');
- y+=35;
- text(L,y,'CONTACT PROFILE',12,mut,true);
- const vstart=w.start+view*25000;
- text(X,y,'Viewpoint    '+chrom(vstart,vstart+25000),13,ink,true);
- text(R,y,'Chromosome-scaled ICE',12.5,mut,false,'end');y+=14;
- const profiles=[0,1].map(k=>Array.from({length:n},(_,i)=>pixel(k,i,view)[1]));
- const maxProf=nice(Math.max(...profiles.flat().filter(x=>x!=null)));
- for(let j=0;j<2;j++){
-  const id='contact'+j,c=s[id],a=profiles[j],h=c.height,sc=scale(id,maxProf,a);
-  begin(id,L,y-2,R-L,h+4);
-  text(L,y+h/2+4,ages[j],13.5,c.color,true);text(X-9,y+h/2+4,sc.label,Math.min(11.8,143/sc.label.length),sc.clip?brown:mut,false,'end');
-  a.forEach((v,i)=>{
-   const x=X+W*i/n,wd=W/n,size=v==null?h:fraction(v,sc.max,c.mode)*h;
-   const tip=chrom(w.start+i*25000,w.start+(i+1)*25000)+'   /   '+(v==null?'masked':'ICE '+val(v));
-   rect(x+.7,y+h-size,wd-1.4,size,v==null?masked:c.color,tip);
-   if(i===view||i===target)rect(x+1,y,wd-2,h,'none',tip,' stroke="'+(i===view?anchorColor:geneColor)+'" stroke-width="1.7"')
-  });
-  line(X,y+h,R,y+h,'#abbfc9',.8);end();y+=h+10
- }
- axis(X,R,y-10,w.start,w.end,5,true);text(L,y+11,d.chrom+'   /   Mb',12,mut);y+=31;
- line(L,y,R,y);y+=30;
- header(y,'C','Microglial contact maps','Native 25 kb pixels    /    gray indicates a masked bin');
- const top=y+55,base=top+Math.max(s.map0.height,s.map1.height);
- for(let k=0;k<2;k++){
-  const id='map'+k,c=s[id],x=L+k*580,width=540,a=d.maps[k],sc=scale(id,.14,a.map(q=>q[1])),h=c.height;
-  begin(id,x,y+9,width,base-y+22);
-  text(x,y+30,ages[k],15,ink,true);text(x+95,y+30,k?'WT 21 mo':'WT 3 mo and 5xFAD proxy',12.5,mut);
-  const title='ICE    '+sc.label.replace(' sqrt','').replace(' log','')+'  ·  '+modeLabel(c.mode);
-  for(let i=0;i<60;i++)rect(x+271+1.4*i,y+21,1.6,10,heat(sc.max*(i/59),c,sc.max));
-  text(x+width,y+30,title,11.6,sc.clip?brown:mut,false,'end');
-  const xy=(i,j)=>[x+(i+j)*width/(2*n),base-(j-i)*h/n];
-  const pts=(i,j)=>[xy(i,j),xy(i,j+1),xy(i+1,j+1),...(i===j?[]:[xy(i+1,j)])];
-  for(let i=0;i<n;i++)for(let j=i;j<n;j++){
-   const [raw,v]=pixel(k,i,j),col=heat(v,c,sc.max);
-   const tip=bp(w.start+i*25000)+' × '+bp(w.start+j*25000)+'   /   '+raw+' contacts   /   '+(v==null?'masked':'ICE '+val(v));
-   polygon(pts(i,j),col,col,.5,tip);
+ axis(X,R,y+13,w.start,w.end,5,true);text(L,y+34,d.chrom+'   /   Mb',12,mut);
+ y+=51;line(L,y,R,y);y+=31;
+ const columns=s.geneLayout==='columns';
+ header(y,'C','Associated gene RNA', 'Mean gene UMIs per million gene UMIs    /    4, 3 and 4 RNA mice');
+ y+=23;
+ text(L,y,columns?'One column per gene in genomic order. Alternative starts share one gene estimate.':'Each bar spans one representative transcript. Height shows expression for the whole gene. Overlapping genes use separate rows.',13,mut);
+ y+=18;
+ const geneMax=nice(Math.max(...Object.values(d.rna.genes).flat()));
+ const slots=columns?1:lanes.length;
+ const arranged=models.slice().sort((a,b)=>a.q.TSS-b.q.TSS);
+ const bars=arranged.map((o,i)=>{
+  const center=columns?X+(i+.5)*W/arranged.length:o.label+(9.6*o.q.gene.length+12)/2;
+  const width=columns?Math.min(135,W/arranged.length*.66):Math.max(.95,o.right-o.left);
+  const x=columns?center-width/2:o.left;
+  return {x,width,center,lane:columns?0:o.lane,gene:o.q.gene,transcript:o.q.transcript}
+ });
+ const lineHeight=[0,1,2].reduce((v,i)=>v+s['geneRNA'+i].height+8,0);
+ for(let k=0;k<slots;k++){
+  const row=bars.filter(q=>q.lane===k);
+  for(const a of row){
+   if(a.gene===selected?.gene){
+    const sw=columns?W/arranged.length-2:Math.max(a.width,9.6*a.gene.length+10);
+    const sx=columns?a.center-sw/2:Math.max(X,Math.min(a.x,a.center-sw/2));
+    rect(sx,y,Math.min(R-sx,columns?sw:Math.max(sw,a.x+a.width-sx)),lineHeight+16,'#f1f8f6')
+   }
+   text(a.center,y+13,a.gene,13.2,a.gene===selected?.gene?accent:ink,true,'middle',true);
   }
-  if(selected)polygon(pts(Math.min(view,target),Math.max(view,target)),'none',ink,2);
-  axis(x,x+width,base,w.start,w.end,3,true);
-  for(const [idx,col] of [[view,anchorColor],[target,geneColor]]){
-   if(idx<0)continue;const xx=x+(idx+.5)*width/n;
-   line(xx-width/n*.4,base+2,xx+width/n*.4,base+2,col,3)
+  y+=20;
+  for(let i=0;i<3;i++){
+   const id='geneRNA'+i,c=s[id],h=c.height,by=y+h;
+   const sc=scale(id,geneMax,Object.values(d.rna.genes).map(a=>a[i]));
+   begin(id,L,y-1,R-L,h+4);
+   text(L,y+h/2+4,groups[i],14,c.color,true);
+   text(X-9,y+h/2+4,sc.label,Math.min(11.8,142/sc.label.length),sc.clip?brown:mut,false,'end');
+   line(X,by,R,by,'#b4c6ce',.8);
+   for(const a of row){
+    const v=d.rna.genes[a.gene][i],bh=(h-15)*fraction(v,sc.max,c.mode);
+    const tip=a.gene+'   /   '+groups[i]+'   /   '+val(v)+' gene UMIs per million';
+    const ht=h-15;
+    rect(a.x,by-ht,a.width,ht,tint(c.color,'#ffffff',.92),tip);
+    rect(a.x,by-bh,a.width,bh,c.color,tip,' data-gene="'+esc(a.gene)+'" data-rna="'+v+'"');
+    line(a.x,by,a.x+a.width,by,c.color,1.3);
+    text(a.center,y+11.7,rnaValue(v),12.8,ink,false,'middle');
+   }
+   end();y+=h+8;
   }
-  end()
+  if(k<slots-1)y+=9
  }
- y=base+46;
- text(L,y,'Mb    /    '+(selected?'The outlined pixel links the selected interval and promoter. ':'The TE midpoint provides context only. ')+'Same-bin contacts cannot resolve a loop.',13,mut);
- line(L,y+16,R,y+16);y+=47;
+ if(!columns){axis(X,R,y-8,w.start,w.end,5,true);text(L,y+13,d.chrom+'   /   Mb',12,mut);y+=22}
+ text(L,y+12,'RNA values are mouse means in WT 3 mo, WT 21 mo and 5xFAD, respectively. A zero means no assigned RNA in the included mice.',12.6,mut);
+ y+=27;
+ line(L,y,R,y);y+=31;
  header(y,'D',selected?'Promoters and ABC predictions':'Promoters in view',selected?'Highlighted row matches the selected pair':'No eligible interval for ABC scoring');
- const xs=[49,261,356,459,556,660,764,871,989,1102];
- for(const [a,b,label] of [[40,606,'MOUSE PROMOTER AND ANCHOR'],[615,809,'RAW CONTACTS'],[818,1160,'ABC SCORE']]){
+ const xs=[49,309,445,603,765,921,1077];
+ for(const [a,b,label] of [[40,661,'GENE AND REGULATORY INTERVAL'],[684,1160,'ABC SCORE']]){
   text(a+7,y+30,label,12,mut,true);line(a,y+37,b,y+37)
  }
  const align=i=>i===0?'start':i===1?'end':'middle';
- ['Gene','TSS (bp)','Region','Dist. (kb)','Bins','8 wk','18 mo','WT 3 mo','WT 21 mo','5xFAD*'].forEach((a,i)=>text(xs[i],y+55,a,13,mut,true,align(i)));
+ ['Gene','TSS (bp)','Region','Dist. (kb)','WT 3 mo','WT 21 mo','5xFAD'].forEach((a,i)=>text(xs[i],y+55,a,13,mut,true,align(i)));
  y+=65;
  for(const [j,q] of d.pairs.entries()){
   if(q.focus){rect(L,y,1120,23,'#e2f3ef');rect(L,y,3,23,accent)}
   else if(j%2)rect(L,y,1120,23,'#f3f7f9');
   const name=!selected?'TE center':el.source==='ATAC'?'ATAC '+q.element.slice(-1):el.source==='Reference only'?'Ref. window':q.element;
-  [q.gene,bp(q.tss),name,(Math.abs(q.mid-q.tss)/1000).toFixed(1),q.bins===0?'Same':q.bins===1?'Adjacent':q.bins+' apart',...q.raw.map(bp),...q.scores.map(score)].forEach((v,i)=>{
-   const color=i===4&&!q.bins?brown:i>6&&selected?s['score'+keys[i-7]].color:q.focus&&i===0?accent:ink;
+  [q.gene,bp(q.tss),name,(Math.abs(q.mid-q.tss)/1000).toFixed(1),...q.scores.map(score)].forEach((v,i)=>{
+   const color=i>3&&selected?s['score'+keys[i-4]].color:q.focus&&i===0?accent:ink;
    text(xs[i],y+16,v,i===0?13.5:13.3,color,q.focus,align(i),i===0)
   });y+=23
  }
  line(L,y,R,y);y+=23;
- const note=!selected?'No scoring region overlaps this repeat. Distances and counts use the TE midpoint. Missing scores do not imply inactivity.':
- d.ID==='A01'?'ATAC 1 contains a Lims1 promoter. The selected comparison uses ATAC 2. Both regions fall in the same 25 kb bin.':
+ const note=!selected?'No scoring region overlaps this repeat. Distances use the TE midpoint. Missing scores do not imply inactivity.':
+ d.ID==='A01'?'ATAC 1 contains a Lims1 promoter. The selected comparison uses ATAC 2.':
  d.ID==='A10'?'Exploratory window with only 3 bp of TE overlap. Its boundaries have no project peak support.':
  el.source==='Reference only'?'Exploratory assay window. Its boundaries have no project peak support.':
- selected.bins===0?'The selected pair shares a 25 kb bin. The ABC model uses a neighboring contact estimate.':
  'ABC predicts contributions of complete regulatory intervals to each promoter. The scores cannot isolate the effect of the repeat.';
  text(L,y,note,13,ink,true);
- text(L,y+21,'* 5xFAD uses the 8-week WT map. All conditions share a WT H3K27ac reference. WT 21 mo uses 18-month contacts.',13,mut);
+ text(L,y+21,'All conditions share a WT H3K27ac reference. RNA expression is measured independently of the ABC predictions.',13,mut);
  text(L,y+42,'* on scales indicates saturation. '+(Object.keys(info).some(k=>s[k].mode==='log')?'Log uses log10(1 + 9 × value / maximum). ':'')+'Genomic coordinates use mm10 BED intervals.',12,mut);
  const H=Math.ceil(y+63);
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="'+H+'" viewBox="0 0 1200 '+H+'" font-family="Helvetica, Arial, sans-serif"><title>'+esc(d.ID+' / '+d.repeat+' — microglia')+'</title><rect width="1200" height="'+H+'" fill="#ffffff"/>'+parts.join('')+'</svg>';

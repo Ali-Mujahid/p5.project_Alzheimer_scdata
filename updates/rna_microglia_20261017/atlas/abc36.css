@@ -56,3 +56,8 @@ dialog h2{margin:0}.close{float:right}
 @media(max-width:930px){#editor{position:absolute;inset:0 0 0 auto;z-index:2;width:min(320px,86vw);box-shadow:-3px 2px 20px #15304429}.meta{display:none}#info{margin-left:auto}#canvas{padding:8px}#sheet{min-width:740px}.exports{margin-left:0}#results{right:0;left:auto}}
 @media(max-width:600px){header{padding:9px 11px;gap:9px}.home{font-size:14px}.page{display:none}.tools{gap:7px;padding:8px}.tools :is(select,button,input,summary){height:33px;font-size:12px;padding:6px}#locus{width:40vw}#search{width:100%;font-size:12px}.search{flex:1;min-width:80px}.exports{justify-content:space-between;width:100%}#zoom{max-width:80px}.picker{gap:2px}#previous,#next{font-size:18px}#results{width:min(305px,90vw)}#sheet{min-width:0}#canvas{padding:3px}}
 @media print{body{height:auto;display:block;background:white}header,.tools,#editor,#hint,#progress{display:none}#canvas{padding:0;overflow:visible}#sheet{box-shadow:none;width:100%!important;min-width:0}}
+.lead .rna-links{gap:7px;margin:12px 0 8px;display:flex}
+.rna-links button{font-size:12px;flex:1;background:var(--pale);color:var(--accent);border-color:#b1d5ce}
+.rna-links button:hover{background:#d9eeeb}
+.layout{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:550;gap:4px}
+.layout select{font-size:12px;font-weight:400;padding:6px}

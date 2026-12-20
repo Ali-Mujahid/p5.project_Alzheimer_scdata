@@ -8,7 +8,7 @@ const mobile=matchMedia('(max-width:930px)');
 const title=d=>d.ID+'   '+d.repeat+'  ·  '+(d.pairs.find(q=>q.focus)?.gene||d.genes);
 const stem=d=>d.ID+'_'+d.repeat.replace(/[^A-Za-z0-9._-]/g,'_')+'_mm10';
 const query=d=>[d.ID,d.chrom,d.repeat,d.genes,...d.elements.map(q=>q.element),...d.genesets.map(q=>q.gene)].join(' ').toLowerCase();
-const unit=d=>d.kind==='abc'?'ABC':d.kind==='map'||d.id.startsWith('contact')?'ICE':d.id.endsWith('h3')?'RPGC':'RPM';
+const unit=d=>d.kind==='abc'?'ABC':d.kind==='rna'?'per M':d.id.endsWith('h3')?'RPGC':'RPM';
 function report(msg){$('error').hidden=!msg;$('error').textContent=msg}
 function sidebar(show){$('editor').hidden=!show;$('toggle').setAttribute('aria-expanded',String(show))}
 function selectTrack(id,scroll=false){
@@ -36,9 +36,8 @@ function controls(){
   }else{
    html+='<label>Maximum · '+unit(d)+input('limit','number',c.limit??'','min="0.000000001" step="any" placeholder="Auto"')+'</label><label>Scale<select aria-label="'+name+' scale" data-key="mode" id="'+k+'-mode">';
    for(const [m,title] of [['linear','Linear'],['sqrt','Square root'],['log','Log (1 + 9x)']])html+='<option value="'+m+'"'+(c.mode===m?' selected':'')+'>'+title+'</option>';
-   html+='</select></label><label>'+(d.kind==='map'?'High color':'Color')+input('hex','text',c.color,'maxlength="7" spellcheck="false" pattern="#[a-fA-F0-9]{6}"')+'</label>';
-   if(d.kind==='map')html+='<label>Low color'+input('low','color',c.low)+'</label>';
-   else html+='<label>Range<button class="auto" type="button">Auto</button></label>'
+   html+='</select></label><label>Color'+input('hex','text',c.color,'maxlength="7" spellcheck="false" pattern="#[a-fA-F0-9]{6}"')+'</label>';
+   html+='<label>Range<button class="auto" type="button">Auto</button></label>'
   }
   html+='<div class="foot"><small id="read-'+k+'"></small><button class="resetOne">Reset track</button></div></div></div>'
  }
@@ -120,12 +119,22 @@ function save(content,name,mime){
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
 function tsv(rows){
- const header=['locus','repeat','mm10_chr','TE_start','TE_end','assignment','element','element_start','element_end','gene','TSS','selected','raw_8wk','raw_18mo','ABC_WT3','ABC_WT21','ABC_5xFAD_WT8wk_proxy'];
+ const header=['locus','repeat','mm10_chr','TE_start','TE_end','assignment','element','element_start','element_end','gene','TSS','selected','ABC_WT3','ABC_WT21','ABC_5xFAD'];
  const vals=rows.flatMap(d=>d.pairs.map(q=>{
   const el=d.elements.find(a=>a.element===q.element);
-  return [d.ID,d.repeat,d.chrom,d.te_start,d.te_end,d.interpretation,q.element,el?.start,el?.end,q.gene,q.tss,q.focus,...q.raw,...q.scores].map(v=>v??'NA')
+  return [d.ID,d.repeat,d.chrom,d.te_start,d.te_end,d.interpretation,q.element,el?.start,el?.end,q.gene,q.tss,q.focus,...q.scores].map(v=>v??'NA')
  }));
  return [header,...vals].map(r=>r.join('\t')).join('\n')+'\n'
+}
+function expressionTSV(rows){
+ const header=['locus','mm10_chr','TE_start','TE_end','TE_strand','repeat','type','feature','WT_3mo_per_M_gene_UMI','WT_21mo_per_M_gene_UMI','5xFAD_3mo_per_M_gene_UMI','n_WT3','n_WT21','n_5xFAD'];
+ const values=[];
+ for(const d of rows){
+  const keys=[d.ID,d.chrom,d.te_start,d.te_end,d.strand,d.repeat];
+  values.push([...keys,'TE_IRescue',d.repeat,...d.rna.te,4,3,4]);
+  for(const [gene,means] of Object.entries(d.rna.genes))values.push([...keys,'Gene_UMI',gene,...means,4,3,4])
+ }
+ return [header,...values].map(a=>a.join('\t')).join('\n')+'\n'
 }
 // Store the SVGs without compression in a standard ZIP. No external service.
 const crcTable=Array.from({length:256},(_,r)=>{for(let k=0;k<8;k++)r=r&1?0xedb88320^(r>>>1):r>>>1;return r>>>0});
@@ -157,6 +166,7 @@ async function download(type,all){
  document.querySelectorAll('.exports button').forEach(b=>b.disabled=true);
  try{
   if(type==='tsv'){save(tsv(rows),saveAs+'.tsv','text/tab-separated-values');return}
+  if(type==='rna'){save(expressionTSV(rows),saveAs+'_RNA.tsv','text/tab-separated-values');return}
   let doc;const items=[];
   for(const [i,d] of rows.entries()){
    progress('Preparing '+type.toUpperCase()+'   ·   '+d.ID+'   ·   '+(i+1)+' of '+rows.length);
@@ -168,7 +178,7 @@ async function download(type,all){
     const w=900,h=.75*page.H;
     if(!doc){
      doc=new window.jspdf.jsPDF({unit:'pt',orientation:'portrait',format:[w,h],compress:true,putOnlyUsedFonts:true});
-     doc.setProperties({title:'Microglia · '+saveAs,subject:'Mouse mm10, ATAC, WT reference H3K27ac, snm3C and predicted ABC'})
+     doc.setProperties({title:'Microglia · '+saveAs,subject:'Mouse mm10, ATAC, WT reference H3K27ac, TE and gene RNA, and predicted ABC'})
     }else doc.addPage([w,h],'portrait');
     const tmp=document.createElement('div');
     tmp.innerHTML=svg.replaceAll('–','-').replaceAll('×','x');
@@ -185,7 +195,10 @@ function bind(){
  controls();selectTrack('zwt3');
  $('toggle').onclick=()=>sidebar($('editor').hidden);
  $('info').onclick=()=>$('guide').showModal();
- $('reset').onclick=()=>{style=defaults();for(const d of definitions)sync(d.id);render()};
+ $('reset').onclick=()=>{style=defaults();$('geneLayout').value='genomic';for(const d of definitions)sync(d.id);render()};
+ $('geneLayout').onchange=e=>{style.geneLayout=e.target.value;render()};
+ $('editTE').onclick=()=>selectTrack('teRNA0',true);
+ $('editGene').onclick=()=>selectTrack('geneRNA0',true);
  $('previous').onclick=()=>go(pos-1);$('next').onclick=()=>go(pos+1);
  $('locus').onchange=e=>go(+e.target.value);
  $('zoom').onchange=e=>{
@@ -228,14 +241,14 @@ function bind(){
  };
  $('sheet').onmouseleave=()=>$('hint').hidden=true;
  $('canvas').onscroll=()=>$('hint').hidden=true;
- for(const [id,type,all] of [['savePdf','pdf',false],['saveSvg','svg',false],['table','tsv',false],['allPdf','pdf',true],['allSvg','svg',true],['allTable','tsv',true]])$(id).onclick=()=>download(type,all);
+ for(const [id,type,all] of [['savePdf','pdf',false],['saveSvg','svg',false],['table','tsv',false],['allPdf','pdf',true],['allSvg','svg',true],['allTable','tsv',true],['rnaTable','rna',false],['allRNA','rna',true]])$(id).onclick=()=>download(type,all);
  mobile.addEventListener('change',()=>sidebar(!mobile.matches));sidebar(!mobile.matches);
  window.onhashchange=jump
 }
 (async()=>{
  try{
   bind();
-  const req=await fetch('abc36.json?v=1');
+  const req=await fetch('abc36.json?v=rna2');
   if(!req.ok)throw new Error('Data request returned '+req.status);
   data=await req.json();
   if(data.length!==36)throw new Error('Incomplete browser data');
