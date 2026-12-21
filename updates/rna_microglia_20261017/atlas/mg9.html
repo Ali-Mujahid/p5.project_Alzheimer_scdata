@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Microglial TE RNA · Glial aging atlas</title>
+    <link rel="stylesheet" href="mg9.css" />
+    <script defer src="mg9_d3.js"></script>
+    <script defer src="vendor/jspdf.umd.min.js"></script>
+    <script defer src="mg9.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html#mg9"
+        ><i>a</i><span>Glial aging atlas<small>Back to overview</small></span></a
+      >
+      <div class="nav">
+        <button id="prev" aria-label="Previous figure">‹</button
+        ><select id="views" aria-label="Select figure"></select
+        ><button id="next" aria-label="Next figure">›</button>
+      </div>
+      <details class="files">
+        <summary>Downloads</summary>
+        <div>
+          <a href="downloads/Microglia_MG9_report.pdf">Full report · PDF</a>
+          <a href="downloads/MG9_svg.zip">All 16 figures · SVG</a
+          ><a href="downloads/MG9_pdf.zip">All 16 figures · PDF</a
+          ><a href="downloads/MG9_png.zip">All 16 figures · PNG</a>
+          <a href="downloads/MG9_archive.zip">GENOVA archive · PDF set</a>
+          <a href="downloads/MG9_persistence.tsv.gz">Before and outside MG-9 · TSV</a>
+          <a href="downloads/MG9_venn.tsv.gz">RNA screen · P ≤ 0.10 in either</a
+          ><a href="downloads/MG9_states.tsv.gz">Paired state tests · TSV</a>
+          <a href="downloads/MG9_figures.json.gz">Supporting tables · JSON</a>
+        </div>
+      </details>
+    </header>
+    <main>
+      <aside id="filters">
+        <div class="top"><b>Plot settings</b><button id="reset">Reset</button></div>
+        <div id="options"></div>
+      </aside>
+      <article>
+        <div class="top">
+          <b class="tag" id="tag"></b><a id="page" target="_blank" rel="noopener">Original figure ↗</a>
+        </div>
+        <h1 id="title"></h1>
+        <p id="subtitle"></p>
+        <div id="notice" role="status"></div>
+        <div id="result"></div>
+        <div id="charts"></div>
+        <div id="notes"></div>
+        <details id="audit">
+          <summary>Data and comparison details</summary>
+          <div id="readme"></div>
+        </details>
+        <footer>
+          Glial aging atlas &nbsp; / &nbsp; TE regulation &nbsp; · &nbsp;
+          <a href="downloads/MG9_D3_LICENSE.txt">D3 license</a>
+        </footer>
+      </article>
+    </main>
+    <div id="tip" role="tooltip" hidden></div>
+  </body>
+</html>
