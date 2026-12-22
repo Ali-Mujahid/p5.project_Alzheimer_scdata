@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hamagami enhancer–promoter browser · Glial aging atlas</title>
-    <link rel="stylesheet" href="hamagami.css" />
+    <link rel="stylesheet" href="hamagami.css?v=human1222" />
     <script defer src="vendor/jspdf.umd.min.js"></script>
-    <script defer src="hamagami.js"></script>
+    <script defer src="hamagami.js?v=human1222"></script>
   </head>
   <body>
     <header>
@@ -33,7 +33,16 @@
       <p class="notice" role="status" id="loading">Loading the 152 pairs…</p>
       <div id="app" hidden>
         <section class="chooser">
-          <div class="row selectors">
+          <div class="sourceRow">
+  <label>ABC contact model<select id="model">
+  <option value="human25">Human Hi-C → mm10 · 25 kb</option>
+  <option value="human5">Human Hi-C → mm10 · 5 kb</option>
+  <option value="mouse">Mouse snm3C · original</option>
+  </select></label>
+  <div class="modelNote" id="modelNote"></div>
+  <button id="scored">View scored pairs</button>
+</div>
+<div class="row selectors">
             <label>Enhancer<select id="enh"></select></label>
             <label>Paired promoter<select id="prom"></select></label>
             <label class="grow"
@@ -81,7 +90,7 @@
               >Show<select id="filter">
                 <option value="any">All pairs</option>
                 <option value="pass">Passing only</option>
-                <option value="dist">Passing · distinct bins</option>
+                <option value="available">With ABC scores</option><option value="missing">Without ABC scores</option>
                 <option value="below">Below cutoff</option>
                 <option value="dam">DAM-enriched S3</option>
               </select></label
@@ -105,7 +114,21 @@
                 Hide settings
               </button>
             </div>
-            <div id="figure"></div>
+            <div class="row controlsBar">
+    <button id="compact" aria-pressed="false">Compact</button>
+    <label class="inline"><input type="checkbox" id="yaxis">Y-axis scale</label>
+    <label class="inline"><input type="checkbox" id="coords">Genomic axis</label>
+    <span>SVG &amp; PDF include the labeled tracks and selected axes.</span>
+  </div>
+  <div id="figure"></div>
+  <div id="scorePanel">
+    <div class="row cols"><b>Show columns</b>
+      <label class="inline"><input type="checkbox" id="profile" checked>Profile</label>
+      <label class="inline"><input type="checkbox" id="source" checked>H3K27ac source</label>
+      <label class="inline"><input type="checkbox" id="score" checked>ABC score</label>
+    </div>
+    <p id="mappingNote" role="status"></p><div id="scoreTable"></div>
+  </div>
             <div id="detail"></div>
           </section>
           <aside id="editor">
@@ -120,13 +143,18 @@
                 <option value="1">Promoter only</option>
               </select></label
             >
-            <div id="options"></div>
+            <div class="row sizing">
+   <label>Track height <span id="heightRead"></span><input id="allHeight" type="range" min="4" max="150" value="34" /></label>
+   <label>Gap <span id="gapRead"></span><input id="gap" type="range" min="0" max="28" value="7" /></label>
+  </div>
+  <div class="row split mini"><span>Choose markers or individual tracks</span><button id="showTracks">Show all</button></div>
+  <div id="options"></div>
             <details id="annotations">
-              <summary>Interval colors and heights</summary>
+              <summary>Region labels, colors and heights</summary>
               <div id="anno"></div>
             </details>
             <p id="settingsNote">
-              Height is in pixels. Leave Y max blank for a shared scale within
+              Height and gap use pixels. Gap applies across both windows. Clear Y max for a shared scale within
               each assay. Black ticks mark clipped peaks.
             </p>
           </aside>
@@ -152,106 +180,40 @@
           </div>
           <p>
             Choose a row to inspect the pair. Teal scores meet the current
-            cutoff using the unrounded values. Exports follow the filters and
-            sort order. The cutoff is a screen for prioritization.
+            cutoff using unrounded values. Dashes indicate missing scores. Exports follow the filters and
+            sort order. The cutoff is a screen for prioritization. Reducing the cutoff cannot recover unmapped pairs.
           </p>
         </section>
       </div>
       <section id="human">
-        <h2>Human Hi-C projected to mouse coordinates</h2>
-        <p>
-          Human chromosomes 10 and 11 yielded
-          <strong>no complete matching enhancer–promoter pair</strong>. Four B05
-          pairs share two 25 kb contact pixels on human chr10. Only 446 of 1,168
-          enhancer bases align, with no alignment of the 146 B1_Mus2 bases. No
-          pair qualifies on chr11.
-        </p>
-        <div class="row" id="humanlinks"></div>
-        <div id="humanvalues"></div>
-        <p>
-          The regional estimates combine mouse activity with human cortical
-          contacts. The comparison uses the same 115 or 116 projected candidates
-          out of 270 for both species. Human AD and mouse 5xFAD are different
-          cohorts. These estimates are excluded from the mouse screen above.
-        </p>
-        <a href="downloads/Human_chr10_chr11_projection.pdf"
-          >Projection figure (PDF)</a
-        >
-        ·
-        <a href="downloads/Human_chr10_chr11_projection.svg" download>SVG</a> ·
-        <a href="downloads/Hamagami_Mouse_and_human_152_pairs.tsv" download
-          >Combined results</a
-        >
-        ·
-        <a href="downloads/Hamagami_bin_only_ABC.tsv" download
-          >Regional estimates</a
-        >
-        ·
-        <a href="downloads/Hamagami_All_152_human_status.tsv" download
-          >Mapping status</a
-        >
-      </section>
-      <section id="files">
-        <h2>Download the complete results</h2>
-        <p>
-          These files contain the original figures and scores across all pairs.
-          Use the controls above for custom plots and filtered lists.
-        </p>
-        <div class="grid">
-          <div>
-            <h3>Coverage and summaries</h3>
-            <a href="downloads/Hamagami_152_pairs.pdf" download
-              >All 152 coverage plots · PDF</a
-            >
-            <a href="downloads/Hamagami_152_SVG.zip" download
-              >152 individual SVGs · ZIP</a
-            >
-            <a href="downloads/Hamagami_overview.pdf"
-              >Overview and profiles · PDF</a
-            >
-            <a href="downloads/Hamagami_summary_SVG.zip" download
-              >Summary figures · SVG ZIP</a
-            >
-          </div>
-          <div>
-            <h3>Scores and evidence</h3>
-            <a href="downloads/Hamagami_ABC.xlsx" download
-              >Editable workbook · Excel</a
-            >
-            <a href="downloads/Hamagami_Pair_scores.tsv" download
-              >All pair scores · TSV</a
-            >
-            <a href="downloads/Hamagami_Distinct_bin_shortlist.tsv" download
-              >25 stable pairs at 0.025 · TSV</a
-            >
-            <a href="downloads/Hamagami_Paired_signal.tsv" download
-              >Paired coverage · TSV</a
-            >
-            <a href="downloads/Hamagami_Scored_pairs_with_checks.tsv" download
-              >Score components and checks · TSV</a
-            >
-          </div>
-          <div>
-            <h3>Data and methods</h3>
-            <a href="downloads/Hamagami_results.zip" download
-              >Result tables and track values · ZIP</a
-            >
-            <a href="downloads/Hamagami_candidates_measured.zip" download
-              >Candidate scores, ATAC counts · ZIP</a
-            >
-            <a href="downloads/Hamagami_candidates_coverage.zip" download
-              >Candidate scores, ATAC density · ZIP</a
-            >
-            <a href="downloads/Hamagami_candidates_distance.zip" download
-              >Candidate scores, distance model · ZIP</a
-            >
-            <a href="downloads/Hamagami_methods.md" download
-              >Methods and QC · Markdown</a
-            >
-          </div>
-        </div>
-      </section>
-      <section>
+<h2>Human Hi-C projected to mouse coordinates</h2>
+<p>Three pairs pass reciprocal alignment of the full enhancer and promoter plus their exact midpoint and TSS. The E10 enhancer contains L1MB3. Glul and Mir8114 share a contact pixel at both resolutions. The Zfp648 promoter candidate has zero H3K27ac signal in the reference.</p>
+<div id="humanlinks" class="row"></div>
+<p>Human chromosomes 1, 10 and 11 were screened in each pool. The 5 kb check uses chromosome 1, where all three pairs map. The model retains 158–160 of 322 mouse candidates within 5 Mb. Scores depend on this restricted background. Missing scores remain blank in the human model.</p>
+<p>The human reference comes from pooled prefrontal cortex. Mouse microglial ATAC and a common six-month WT H3K27ac reference provide activity. The two additional 5xFAD profiles substitute tdNeg or tdPos H3K27ac. A score describes the full enhancer paired to the nominated promoter. It cannot establish that the TE causes regulation.</p>
+</section>
+<section id="files"><h2>Downloads</h2>
+<div class="grid">
+<div><h3>Coverage · labels only</h3><a href="downloads/Hamagami_152_pairs.pdf" download>All 152 pairs · PDF</a>
+<a href="downloads/Hamagami_152_SVG.zip" download>All 152 pairs · SVG ZIP</a>
+<p>Use the buttons above for your current settings and filters.</p></div>
+<div><h3>Projected human Hi-C</h3>
+<a href="downloads/Hamagami_all_152_pairs.tsv" download>All pairs and mapping status · TSV</a>
+<a href="downloads/Hamagami_E10_ABC.tsv" download>25 and 5 kb scores · TSV</a>
+<a href="downloads/Hamagami_alternative_mappings.tsv" download>Relaxed mapping checks · TSV</a>
+<a href="downloads/Hamagami_human_projection.pdf">Contact map report · PDF</a></div>
+<div><h3>Original mouse analysis</h3>
+<a href="downloads/Hamagami_ABC.xlsx" download>Mouse scores · XLSX</a>
+<a href="downloads/Hamagami_Pair_scores.tsv" download>Mouse scores · TSV</a>
+<a href="downloads/Hamagami_Paired_signal.tsv" download>Mouse signal · TSV</a>
+<a href="downloads/Hamagami_results.zip" download>Original analysis archive · ZIP</a>
+<a href="downloads/Hamagami_methods.md">Original mouse methods</a></div>
+</div>
+<details><summary>Additional mouse inputs and sensitivity analyses</summary>
+<p><a href="downloads/Hamagami_Scored_pairs_with_checks.tsv">Scored pairs with checks</a> · <a href="downloads/Hamagami_Distinct_bin_shortlist.tsv">Distinct bins</a> · <a href="downloads/Hamagami_overview.pdf">Overview</a> · <a href="downloads/Hamagami_summary_SVG.zip">Summary figures</a></p>
+<p>Candidate files for <a href="downloads/Hamagami_candidates_measured.zip">measured contacts</a>, <a href="downloads/Hamagami_candidates_coverage.zip">coverage</a> and <a href="downloads/Hamagami_candidates_distance.zip">distance</a>.</p></details>
+</section>
+<section>
         <h2>Reading the profiles</h2>
         <p>
           Each score belongs to a full Hamagami enhancer paired with a nominated
@@ -261,14 +223,14 @@
           coordinates and 136 gene symbols.
         </p>
         <p>
-          The three primary profiles use group-specific microglial ATAC and a
+          The three main profiles use group-specific microglial ATAC and a
           common six-month WT H3K27ac reference. For 5xFAD, the two additional
           profiles replace H3K27ac with tdNeg or tdPos while keeping ATAC and
           contact fixed. H3K4me1 provides context. High duplication and
           single-run tracks limit interpretation of zeros.
         </p>
         <p>
-          Mouse snm3C contacts use 8-week microglia for WT 3 mo and as a proxy
+          The original mouse model uses 8-week microglia for WT 3 mo and as a proxy
           for 5xFAD, and 18-month microglia for WT 21 mo. The 25 kb bins can
           contain more than one candidate. A high score alone cannot establish
           that the repeat drives regulation.

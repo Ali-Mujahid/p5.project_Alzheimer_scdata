@@ -51,11 +51,12 @@ const colors = [
   "#137045",
 ];
 const makeStyle = () => ({
-  tracks: [0, 1].map(() => colors.map((c) => ({ color: c, h: 34, max: null }))),
+  gap:7, beforeCompact:null,
+  tracks: [0, 1].map(() => colors.map((c) => ({ color: c, h: 34, max: null, show:true }))),
   labels: [
-    { name: "Enhancer", color: teal, h: 10 },
-    { name: "TE body", color: "#b13d77", h: 9 },
-    { name: "Promoter", color: ink, h: 10 },
+    { name: "Enhancer", color: teal, h: 10, show:true },
+    { name: "TE body", color: "#b13d77", h: 9, show:true },
+    { name: "Promoter", color: ink, h: 10, show:true },
   ],
 });
 let style = makeStyle(),
@@ -89,63 +90,89 @@ function scales(r) {
     t.map((track, i) => track.max ?? auto[Math.floor(i / 3)]),
   );
 }
-function editor() {
-  const both = $("scope").value === "both",
-    slot = both ? 0 : +$("scope").value,
-    live = current ? scales(current) : null;
-  $("options").innerHTML = assays
-    .map(
-      (a, j) =>
-        '<div><div class="track head"><b>' +
-        a +
-        "</b><span>Color</span><span>Height</span><span>Y max</span></div>" +
-        [0, 1, 2]
-          .map((k) => {
-            const i = j * 3 + k,
-              x = style.tracks[slot][i],
-              other = style.tracks[1][i],
-              label = a + " " + names[i];
-            const mixed = (key) => both && x[key] !== other[key];
-            return (
-              '<div class="track"><span>' +
-              names[i] +
-              "</span>" +
-              field(i, "color", label, x.color, mixed("color")) +
-              field(i, "h", label, x.h, mixed("h")) +
-              field(
-                i,
-                "max",
-                label,
-                x.max,
-                mixed("max"),
-                live ? short(live[slot][i]) : "Auto",
-              ) +
-              "</div>"
-            );
-          })
-          .join("") +
-        "</div>",
-    )
-    .join("");
-  $("anno").innerHTML = style.labels
-    .map(
-      (x, i) =>
-        '<div class="track"><span>' +
-        x.name +
-        "</span>" +
-        field(i, "color", x.name, x.color, false, "", true) +
-        field(i, "h", x.name, x.h, false, "", true) +
-        "</div>",
-    )
-    .join("");
+function scopeIndices(){
+  return $("scope").value==="both" ? [0,1] : [+$("scope").value];
 }
+function toggle(id,label,checked,partial=false){
+  return '<label class="inline"><input type="checkbox" id="'+id+'" '+(checked?'checked ':'')+(partial?'data-mixed="true" ':'')+'>'+label+'</label>';
+}
+function editor(){
+  const indices=scopeIndices(),slot=indices[0],live=current?scales(current):null;
+  const heights=new Set(indices.flatMap(j=>style.tracks[j].map(v=>v.h)));
+  $('heightRead').textContent=heights.size===1?[...heights][0]+' px':'Mixed';
+  $('allHeight').value=style.tracks[slot][0].h;
+  $('gap').value=style.gap;
+  $('gapRead').textContent=style.gap+' px';
+  $('compact').setAttribute('aria-pressed',String(!!style.beforeCompact));
+  $('options').innerHTML=assays.map((assay,a)=>{
+    const rows=[3*a,3*a+1,3*a+2];
+    const visible=indices.flatMap(j=>rows.map(i=>style.tracks[j][i].show));
+    return '<div><div class="track head">'+toggle('mark'+a,assay,visible.every(Boolean),new Set(visible).size>1)+
+      '<span>Color</span><span>Height</span><span>Y max</span></div>'+
+      rows.map(i=>{
+        const st=style.tracks[slot][i],mixed=k=>indices.length===2&&st[k]!==style.tracks[1][i][k];
+        const label=assay+' '+names[i];
+        return '<div class="track'+(st.show||mixed('show')?'':' muted')+'">'+
+          toggle('show'+i,names[i],st.show,mixed('show'))+
+          field(i,'color',label,st.color,mixed('color'))+field(i,'h',label,st.h,mixed('h'))+
+          field(i,'max',label,st.max,mixed('max'),live?short(live[slot][i]):'Auto')+'</div>';
+      }).join('')+'</div>';
+  }).join('');
+  $('options').querySelectorAll('[data-mixed]').forEach(x=>x.indeterminate=true);
+  $('anno').innerHTML=style.labels.map((st,i)=>'<div class="track">'+toggle('region'+i,st.name,st.show)+
+    field(i,'color',st.name,st.color,false,'',true)+field(i,'h',st.name,st.h,false,'',true)+'</div>').join('');
+  for(let i=0;i<9;i++)$('show'+i).setAttribute('aria-label',assays[Math.floor(i/3)]+' '+names[i]+' visibility');
+}
+function redrawSettings(key){
+  editor();drawPlot();
+  if(key)$(key)?.focus({preventScroll:true});
+}
+function visibility(e){
+  const box=e.target;
+  if(box.type!=='checkbox')return;
+  const m=box.id.match(/^(show|mark|region)(\d+)$/);if(!m)return;
+  const i=+m[2];
+  if(m[1]==='region')style.labels[i].show=box.checked;
+  else for(const j of scopeIndices()){
+    for(const k of (m[1]==='show'?[i]:[3*i,3*i+1,3*i+2]))style.tracks[j][k].show=box.checked;
+  }
+  redrawSettings(box.id);
+}
+function sizeControl(){
+  $('allHeight').oninput=()=>{
+    style.beforeCompact=null;
+    for(const j of scopeIndices())for(const t of style.tracks[j])t.h=+$('allHeight').value;
+    redrawSettings();
+  };
+  $('gap').oninput=()=>{style.beforeCompact=null;style.gap=+$('gap').value;redrawSettings()};
+  $('compact').onclick=()=>{
+    const saved=style.beforeCompact;
+    if(saved){
+      style.gap=saved.gap;style.tracks.forEach((v,j)=>v.forEach((t,i)=>t.h=saved.h[j][i]));
+      style.beforeCompact=null;
+    }else{
+      style.beforeCompact={gap:style.gap,h:style.tracks.map(v=>v.map(t=>t.h))};
+      style.gap=Math.min(2,style.gap);
+      for(const row of style.tracks)for(const t of row)t.h=Math.max(4,Math.round(t.h*.52));
+    }
+    redrawSettings();
+  };
+  $('showTracks').onclick=()=>{
+    for(const j of scopeIndices())for(const t of style.tracks[j])t.show=true;
+    style.labels.forEach(t=>t.show=true);redrawSettings();
+  };
+  for (const id of ['profile','source','score'])$(id).onchange=scoreTable;
+  for (const id of ['yaxis','coords'])$(id).onchange=drawPlot;
+  for(const id of ['options','anno'])$(id).addEventListener('change',visibility);
+}
+
 function field(i, k, label, x, mixed = false, ph = "", annotation = false) {
   let attrs =
     k === "color"
       ? 'type="color"'
       : k === "h"
         ? 'type="number" step="1" min="' +
-          (annotation ? 3 : 12) +
+          (annotation ? 2 : 4) +
           '" max="' +
           (annotation ? 20 : 150) +
           '"'
@@ -193,37 +220,46 @@ function settings(event) {
     for (const j of [0, 1])
       if ($("scope").value === "both" || +$("scope").value === j)
         style.tracks[j][i][k] = x;
+  if(k==="h" && target.id[0]==="t"){
+    style.beforeCompact=null;
+    $("compact").setAttribute("aria-pressed","false");
+    $("heightRead").textContent="Custom";
+  }
   target.style.outline = "";
   if (k === "max" && x == null && current)
-    target.placeholder = short(scales(current)[0][i]);
+    target.placeholder = short(scales(current)[scopeIndices()[0]][i]);
   drawPlot();
 }
 // All vector primitives share the same coordinates in the browser, SVG and PDF.
-function plot(r, doc = null) {
-  const [u, v] = [data.tracks[r.ID], data.tracks[r.pair]],
-    windows = [u, v],
-    e = E[r.ID],
-    left = [223, 756],
-    w = 474,
-    yMax = scales(r);
-  const rows = [],
-    heads = [];
-  let y = 175;
-  for (let a = 0; a < 3; a++) {
-    heads.push(y + 15);
-    y += 21;
-    for (let i = 3 * a; i < 3 * a + 3; i++) {
-      y += Math.max(style.tracks[0][i].h, style.tracks[1][i].h) + 7;
-      rows.push(y);
+// The exported art contains only the visible features, their labels and optional axes.
+function plot(r, doc=null){
+  const windows=[data.tracks[r.ID],data.tracks[r.pair]], e=E[r.ID], axis=style.labels;
+  const showY=$('yaxis').checked, coords=$('coords').checked;
+  const margin=showY?222:167, between=showY?90:48, w=(1280-margin-between-32)/2;
+  const left=[margin,margin+w+between], yMax=scales(r);
+  const hits=style.tracks[0].map((t,i)=>t.show||style.tracks[1][i].show);
+  const rows=[],heads=[],labels=[];
+  const compact=style.gap<=3;
+  const showInterval=axis[0].show||axis[2].show,showRepeat=axis[1].show;
+  let y=39,regionY=0,repeatY=0;
+  if(showInterval){regionY=y+9;y+=25}
+  if(showRepeat){repeatY=y+9;y+=25}
+  const top=y;
+  for(let a=0;a<3;a++){
+    if(!hits.slice(3*a,3*a+3).some(Boolean)) continue;
+    heads[a]=y+16;y+=compact?20:24;
+    for(let i=3*a;i<3*a+3;i++){
+      if(!hits[i])continue;
+      const h=Math.max(...style.tracks.map(t=>t[i].show?t[i].h:0));
+      const height=Math.max(15,h+style.gap);
+      y+=height;
+      rows[i]=y;labels[i]=y-height/2+5;
     }
-    y += 7;
+    y+=compact?3:8;
   }
-  const stop = rows[8],
-    base = stop + 67,
-    H = base + 297;
-  if (doc === true) return H;
-  const axis = style.labels,
-    rep = axis[1].color;
+  const stop=hits.some(Boolean)?y-(compact?3:8):y;
+  const H=stop+(coords?41:17);
+  if(doc===true)return H;
   let svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="' +
     H +
@@ -302,106 +338,47 @@ function plot(r, doc = null) {
       (dash ? ' stroke-dasharray="' + dash + '"' : "") +
       "/>";
   }
-  rect(0, 0, 1280, H, "#ffffff");
-  text(
-    35,
-    31,
-    "MOUSE MICROGLIA   /   HAMAGAMI ENHANCERS   /   mm10",
-    14,
-    teal,
-    700,
-  );
-  text(1230, 31, "PAIR " + r.page + " / 152", 14, sub, 700, "end");
-  text(35, 70, r.pair + "   " + r.repeat + "  →  " + r.gene, 29, ink, 700);
-  text(
-    1230,
-    68,
-    e.peak +
-      "   ·   " +
-      fixed(r.distance_bp / 1000, 1) +
-      " kb to TSS   ·   " +
-      r.evidence +
-      (e.DAM_S3 ? "   ·   DAM-enriched (S3)" : ""),
-    16,
-    sub,
-    600,
-    "end",
-  );
-  bar(35, 86, 1230, 86);
-  text(35, 113, "REGIONS", 13, teal, 700);
-  text(
-    left[0],
-    113,
-    "Full enhancer   /   " + e.chrom + "  " + num(e.start) + "–" + num(e.end),
-    16,
-    ink,
-    700,
-  );
-  text(
-    left[1],
-    113,
-    r.gene +
-      "   /   " +
-      e.chrom +
-      "  " +
-      num(r.promoter_start) +
-      "–" +
-      num(r.promoter_end) +
-      "  (" +
-      r.strand +
-      ")",
-    16,
-    ink,
-    700,
-  );
-  text(35, 140, "Hamagami interval", 14, axis[0].color, 600);
-  text(35, 163, "Selected repeat", 14, rep, 600);
-  const pos = (j, a) =>
-    left[j] + w * Math.min(1, Math.max(0, (a - windows[j].start) / 10000));
-  for (let j = 0; j < 2; j++) {
-    const l = pos(j, j ? r.promoter_start : e.start),
-      h = pos(j, j ? r.promoter_end : e.end),
-      x = left[j],
-      attr = axis[j === 0 ? 0 : 2];
-    rect(l, 174, h - l, stop - 174, j ? "#f0f3f6" : "#eef7f5");
-    bar(x, 135, x + w, 135);
-    rect(l, 135 - attr.h / 2, h - l, attr.h, attr.color);
-    if (!j) {
-      const a = pos(0, e.te_start),
-        b = pos(0, e.te_end);
-      rect(a, 158 - axis[1].h / 2, b - a, axis[1].h, rep);
-      bar(a, 158, a, stop, rep, "2 5");
-      bar(b, 158, b, stop, rep, "2 5");
-      text(x, 163, num(e.overlap_bp) + " bp overlap", 13, rep, 600);
-    } else {
-      text(x, 163, "TSS  " + num(r.TSS), 13, sub, 600);
-      bar(x + w / 2, 125, x + w / 2, stop, attr.color, "3 4");
+
+  rect(0,0,1280,H,"#ffffff");
+  text(27,25,r.pair,16,sub,700);
+  text(left[0],25,r.repeat+" enhancer",19,ink,700);
+  text(left[1],25,r.gene+" promoter",19,ink,700);
+  if(showInterval)text(27,regionY+5,axis[0].show&&axis[2].show?"Intervals":axis[0].show?"Enhancer":"Promoter",14,sub,600);
+  if(showRepeat)text(27,repeatY+5,"TE body",14,axis[1].color,600);
+  function pos(j,bp){return left[j]+w*Math.min(1,Math.max(0,(bp-windows[j].start)/10000))}
+  for(let j=0;j<2;j++){
+    const x=left[j],attr=axis[j===0?0:2];
+    const l=pos(j,j?r.promoter_start:e.start),h=pos(j,j?r.promoter_end:e.end);
+    if(attr.show){
+      if(stop>top)rect(l,top,h-l,stop-top,j?"#f0f3f6":"#eef7f5");
+      bar(x,regionY,x+w,regionY);
+      rect(l,regionY-attr.h/2,h-l,attr.h,attr.color);
+      if(j&&hits.some(Boolean))bar(x+w/2,regionY,x+w/2,stop,attr.color,"3 4");
     }
-    for (const z of [0, 0.5, 1])
-      text(
-        x + w * z,
-        stop + 22,
-        num(windows[j].start + 10000 * z),
-        13,
-        sub,
-        400,
-        z === 0 ? "start" : z === 1 ? "end" : "middle",
-      );
-  }
-  for (let a = 0; a < 3; a++) {
-    text(35, heads[a], assays[a], 17, ink, 700);
-    for (let i = a * 3; i < a * 3 + 3; i++) {
-      const y = rows[i],
-        t = style.tracks[0][i],
-        p = style.tracks[1][i];
-      text(35, y - 5, names[i], 14, t.color === p.color ? t.color : ink, 700);
-      if (yMax[0][i] === yMax[1][i])
-        text(209, y - 5, "0–" + short(yMax[0][i]), 12, sub, 400, "end");
-      else {
-        text(209, y - 5, "0–" + short(yMax[0][i]), 11, sub, 400, "end");
-        text(left[1] - 5, y - 5, "0–" + short(yMax[1][i]), 11, sub, 400, "end");
+    if(!j&&showRepeat){
+      const a=pos(0,e.te_start),b=pos(0,e.te_end);
+      rect(a,repeatY-axis[1].h/2,b-a,axis[1].h,axis[1].color);
+      if(hits.some(Boolean)){
+        bar(a,repeatY,a,stop,axis[1].color,"2 5");
+        bar(b,repeatY,b,stop,axis[1].color,"2 5");
       }
-      for (let j = 0; j < 2; j++) {
+    }
+    if(coords)for(const z of [0,.5,1]){
+      text(x+w*z,stop+23,num(windows[j].start+10000*z),13,sub,400,z===0?"start":z===1?"end":"middle");
+    }
+  }
+  if(coords)text(27,stop+23,r.chrom+" (bp)",13,sub,600);
+  for(let a=0;a<3;a++){
+    if(!heads[a])continue;
+    text(27,heads[a],assays[a],17,ink,700);
+    for(let i=a*3;i<3*a+3;i++){
+      if(!hits[i])continue;
+      const y=rows[i],t=style.tracks[0][i],p=style.tracks[1][i];
+      const color=!t.show?p.color:(!p.show||t.color===p.color?t.color:ink);
+      text(27,labels[i],names[i],14,color,700);
+      for(let j=0;j<2;j++){
+        if(!style.tracks[j][i].show)continue;
+        if(showY)text(left[j]-9,labels[i],"0–"+short(yMax[j][i]),12,sub,400,"end");
         const vals = windows[j].y[i],
           x = left[j],
           st = style.tracks[j][i],
@@ -444,108 +421,67 @@ function plot(r, doc = null) {
             points.map((pt) => pt.join(" ")).join("L") +
             'Z" fill="' +
             st.color +
-            '"><title>' +
-            esc(
-              (j ? "Promoter" : "Enhancer") +
-                " · " +
-                assays[a] +
-                " · " +
-                names[i] +
-                " · 0–" +
-                max,
-            ) +
-            "</title></path>";
-        for (const xx of clipped) rect(xx, y - st.h - 2, step, 2, ink);
+            '"/>';
+        for (const xx of clipped) rect(xx, y - st.h, step, Math.min(2,st.h/3), ink);
         bar(x, y, x + w, y);
       }
     }
   }
-  text(35, stop + 22, "Genomic position (bp)", 13, sub, 600);
-  text(
-    35,
-    stop + 48,
-    "100 bp bins   /   ATAC relative to genome mean, four mice per group   /   CUT&Tag in RPGC, one run per track   /   Black ticks mark clipped peaks",
-    14,
-    sub,
-  );
-  bar(35, base, 1230, base);
-  const headers = [
-      "Profile",
-      "H3K27ac source",
-      "ABC score",
-      "Rank",
-      "TSS share",
-      "Contact",
-      "Resolution and signal flags",
-    ],
-    xs = [43, 218, 402, 550, 639, 770, 910];
-  headers.forEach((s, j) => text(xs[j], base + 24, s, 14, teal, 700));
-  groups.forEach((k, i) => {
-    const y = base + 51 + 26 * i,
-      b = r["ABC_" + k],
-      rank = r["rank_" + k],
-      flags = [];
-    if (i % 2 === 0) rect(35, y - 19, 1195, 26, "#f1f5f7");
-    if (r.same_bin) flags.push("same bin");
-    if (r["active_same_bin_" + k]) flags.push("shared bin");
-    if (r["raw_contacts_" + k] === 0) flags.push("fit only");
-    if (r["flags_" + k].includes("zero H3")) flags.push("zero K27ac");
-    if (r["flags_" + k].includes("zero ATAC")) flags.push("zero ATAC");
-    let good = b != null && b >= cut;
-    if (good) rect(xs[2] - 10, y - 13, 4, 15, teal);
-    [
-      names[Math.min(i, 2)] + (i > 2 ? " *" : ""),
-      i < 3 ? "WT 6 mo" : names[i + 1],
-      sig(b),
-      rank ? rank + " / " + r.eligible : "—",
-      sig(r["promoter_share_" + k]),
-      i === 1 ? "18 mo" : i === 0 ? "8 wk" : "8 wk proxy",
-      flags.join(" · ") || "—",
-    ].forEach((s, j) =>
-      text(
-        xs[j],
-        y,
-        s,
-        j === 6 ? 12 : 15,
-        j === 2 ? (good ? teal : sub) : ink,
-        j === 2 && good ? 700 : 400,
-      ),
-    );
-  });
-  bar(35, base + 176, 1230, base + 176);
-  text(
-    35,
-    base + 200,
-    "Teal bar = ABC ≥ " +
-      cut +
-      "     /     Activity uses ATAC RPM and H3K27ac. H3K4me1 provides context. * Sensitivity profiles change only H3K27ac.",
-    14,
-    ink,
-    600,
-  );
-  text(
-    35,
-    base + 224,
-    "TSS share is the contribution of the candidate containing the promoter start. Rank compares eligible elements within 5 Mb of that TSS.",
-    14,
-    sub,
-  );
-  text(
-    35,
-    base + 247,
-    "Mouse snm3C uses 25 kb bins plus a distance prior. Shared bins contain other active elements. Same-bin contacts cannot resolve the link.",
-    14,
-    sub,
-  );
-  text(
-    35,
-    base + 270,
-    "The 8-week WT map is a proxy for 5xFAD. A high score alone cannot establish that the repeat drives regulation.",
-    14,
-    sub,
-  );
-  return svg + "</svg>";
+  return svg+"</svg>";
 }
+
+function applyModel(id){
+  const model=$("model").value;
+  T=data.T.map(r=>{
+    const values=data.scores[model][r.pair];
+    const out={...r,model,available:!!values};
+    groups.forEach((g,i)=>out["ABC_"+g]=values?values[i]:null);
+    if(model==="mouse")delete out.mapping_status;
+    return out;
+  });
+  const mouse=model==="mouse";
+  $("modelNote").innerHTML=mouse?
+    "<b>Original mouse model · 152 pairs</b><br>WT 3 mo and 5xFAD use 8-week mouse contacts. WT 21 mo uses 18-month contacts.":
+    "<b>3 of 152 pairs map at both ends</b> · E10 only<br>Mouse WT 3 mo, WT 21 mo and 5xFAD use human control, aged and AD cortex, respectively.";
+  $("scored").textContent=mouse?"View all pairs":"View 3 scored pairs";
+  const selected=T.find(r=>r.pair===id);
+  if($("filter").value==="missing"&&mouse)$("filter").value="any";
+  update(selected);
+}
+function scoreTable(){
+  const r=current,mouse=$("model").value==="mouse";
+  const cols=[['profile','Profile'],['source','H3K27ac source'],['score','ABC score']].filter(([key])=>$(key).checked);
+  const note=$('mappingNote');
+  note.textContent="";
+  if(r&&!mouse){
+    if(!r.available)note.textContent=r.pair+" has no qualifying human Hi-C score. "+r.mapping_status+". A dash means unavailable.";
+    else if(r.pair==="E10.05")note.textContent="The Zfp648 promoter candidate has zero H3K27ac signal in this reference. Interpret its conditional score with caution.";
+    else note.textContent="Glul and Mir8114 share a human contact pixel. Their scores cannot distinguish these two promoters.";
+  }
+  const rows=groups.map((g,i)=>{
+    const b=r?.["ABC_"+g];
+    const cells={profile:names[Math.min(i,2)],source:i<3?"WT 6 mo":names[i+1],score:sig(b)};
+    return "<tr>"+cols.map(([key])=>'<td data-col="'+key+'"'+(key==="score"&&b!=null?' title="'+b+'"'+(b>=cut?' class="hit"':''):'')+'>'+esc(cells[key])+'</td>').join('')+"</tr>";
+  });
+  $("scoreTable").innerHTML=!r||!cols.length?"":'<table aria-label="Profile scores"><thead><tr>'+cols.map(([key,h])=>'<th data-col="'+key+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+function initModels(){
+  $("model").onchange=()=>applyModel(current?.pair);
+  $("scored").onclick=()=>{
+    $("query").value="";$("filter").value=$("model").value==="mouse"?"any":"available";
+    update(T.find(r=>r.available));
+  };
+  Object.keys(data.scores.human25).forEach(id=>{
+    const b=document.createElement("button");
+    b.textContent=id+" · "+T.find(t=>t.pair===id).gene;
+    b.onclick=()=>{
+      if($("model").value==="mouse"){$("model").value="human25";applyModel(id);}
+      go(id);
+    };
+    $("humanlinks").append(b);
+  });
+}
+
 const headers = {
   pair: "Pair",
   repeat: "Repeat",
@@ -557,7 +493,7 @@ const headers = {
   ABC_FAD: "5xFAD",
   ABC_FAD_neg: "tdNeg *",
   ABC_FAD_pos: "tdPos *",
-  same_bin: "Same bin",
+  available: "Scored",
 };
 function pass(r) {
   const mode = $("test").value,
@@ -576,6 +512,7 @@ function options(sel, items, fn) {
   if (fn) sel.onchange = fn;
 }
 function drawPlot() {
+  scoreTable();
   $("figure").innerHTML = current
     ? plot(current)
     : '<div class="empty">No pairs match these filters. Try a lower cutoff or clear the filters.</div>';
@@ -599,21 +536,8 @@ function selectPair(r, scroll = false) {
   $("current").textContent = r
     ? [r.pair, r.repeat + " → " + r.gene].join("   ·   ")
     : "No pairs";
-  $("detail").textContent = r
-    ? "TE body  " +
-      r.chrom +
-      "  " +
-      num(r.te_start) +
-      "–" +
-      num(r.te_end) +
-      "   ·   " +
-      fixed(E[r.ID].pct_enhancer, 1) +
-      "% of enhancer overlaps this TE   ·   " +
-      (r.other_TSSs_same_pixel
-        ? r.other_TSSs_same_pixel +
-          " other nominated TSS(s) share this contact bin"
-        : "No other nominated TSS shares this contact bin")
-    : "";
+  $("detail").textContent = r ? r.chrom+"  ·  Enhancer "+num(r.enhancer_start)+"–"+num(r.enhancer_end)+
+   "  ·  TE "+num(r.te_start)+"–"+num(r.te_end)+"  ·  Promoter "+num(r.promoter_start)+"–"+num(r.promoter_end)+"  ·  TSS "+num(r.TSS)+" ("+r.strand+")" : "";
   document
     .querySelectorAll("#listing tr[data-pair]")
     .forEach((tr) =>
@@ -641,25 +565,22 @@ function update(preferred = current) {
     (r) =>
       f === "any" ||
       (f === "pass" && pass(r)) ||
-      (f === "below" && !pass(r)) ||
-      (f === "dist" && pass(r) && !r.same_bin) ||
+      (f === "below" && r.available && !pass(r)) ||
+      (f === "available" && r.available) ||
+      (f === "missing" && !r.available) ||
       (f === "dam" && r.DAM_S3),
   );
   filtered.sort((a, b) => {
     const x = a[sort],
       y = b[sort];
+    if(x==null || y==null) return Number(x==null)-Number(y==null);
     return (
       (typeof x === "string" ? x.localeCompare(y) : x - y) * (desc ? -1 : 1)
     );
   });
   const shown = filtered.filter(pass);
-  $("count").textContent =
-    shown.length +
-    " of " +
-    filtered.length +
-    " pass · " +
-    new Set(shown.map((r) => r.ID)).size +
-    " enhancers ↓";
+  const n=filtered.filter(r=>r.available).length;
+  $("count").textContent = shown.length+" of "+n+" scored pass · "+(filtered.length-n)+" unavailable ↓";
   $("totals").innerHTML = groups
     .map(
       (k, i) =>
@@ -700,14 +621,14 @@ function update(preferred = current) {
             return (
               "<td" +
               (abc && x != null && x >= cut ? ' class="hit"' : "") +
-              (abc ? ' title="' + x + '"' : "") +
+              (abc && x!=null ? ' title="' + x + '"' : "") +
               ">" +
               esc(
                 abc
                   ? sig(x)
                   : k === "distance_bp"
                     ? num(x)
-                    : k === "same_bin"
+                    : k === "available"
                       ? x
                         ? "Yes"
                         : "No"
@@ -737,39 +658,7 @@ function reset(pair) {
   desc = false;
   update(pair || T[0]);
 }
-function human(id) {
-  const a = data.human.filter((r) => r.pair === id);
-  document
-    .querySelectorAll("#humanlinks button")
-    .forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.pair === id)),
-    );
-  $("humanvalues").innerHTML =
-    "<h3>" +
-    esc(id + " · " + a[0].gene) +
-    ' · Regional ABC estimates</h3><div class="scroll"><table><thead><tr><th>Activity</th><th>Human pool</th><th>Human contact ABC</th><th>Matched mouse ABC</th><th>Raw human count</th><th>Candidates</th></tr></thead><tbody>' +
-    a
-      .map(
-        (r) =>
-          "<tr>" +
-          [
-            profiles[groups.indexOf(r.mouse_profile)],
-            r.human_pool === "ad" ? "AD" : r.human_pool,
-            fixed(r.human_bin_conditional_ABC, 5),
-            fixed(r.mouse_matched_conditional_ABC, 5),
-            r.raw_contact,
-            r.mapped_candidates + " / " + r.original_candidates,
-          ]
-            .map((t) => "<td>" + esc(t) + "</td>")
-            .join("") +
-          "</tr>",
-      )
-      .join("") +
-    '</tbody></table></div><p><button id="goPair">View mouse coverage for ' +
-    esc(id) +
-    " ↑</button></p>";
-  $("goPair").onclick = () => go(id);
-}
+
 function go(id) {
   const t = T.find((r) => r.pair === id);
   if (!t) return;
@@ -789,13 +678,13 @@ function table() {
   const fields = Object.keys(T[0]),
     cols = ["cutoff", "comparison", "passes_cutoff", ...fields];
   const result = filtered.map((r) =>
-    [cut, $("test").value, pass(r), ...fields.map((k) => r[k] ?? "NA")].join(
+    [cut, $("test").value, r.available?pass(r):"NA", ...fields.map((k) => r[k] ?? "NA")].join(
       "\t",
     ),
   );
   download(
     [cols.join("\t"), ...result].join("\n") + "\n",
-    "Hamagami_" + filtered.length + "_pairs_" + cut + ".tsv",
+    "Hamagami_"+$("model").value+"_" + filtered.length + "_pairs_" + cut + ".tsv",
     "text/tab-separated-values",
   );
 }
@@ -959,7 +848,7 @@ function collapse(v) {
   $("styleToggle").setAttribute("aria-expanded", String(!v));
 }
 async function start() {
-  const res = await fetch("hamagami.json");
+  const res = await fetch("hamagami.json?v=human1222");
   if (!res.ok) throw Error("Data unavailable");
   data = await res.json();
   ({ T, E, conds: groups } = data);
@@ -991,9 +880,13 @@ async function start() {
   $("reset").onclick = () => reset();
   $("defaults").onclick = () => {
     style = makeStyle();
+    $("scope").value="both";
+    $("coords").checked=$("yaxis").checked=false;
+    for(const id of ["profile","source","score"])$(id).checked=true;
     editor();
     drawPlot();
   };
+  sizeControl();
   $("scope").onchange = editor;
   for (let el of [$("options"), $("anno")]) {
     el.oninput = settings;
@@ -1033,19 +926,12 @@ async function start() {
   $("listing").querySelector("tbody").onkeydown = (e) => {
     if (e.key === "Enter") pick(e);
   };
-  const ids = [...new Set(data.human.map((r) => r.pair))];
-  for (const id of ids) {
-    const b = document.createElement("button");
-    b.textContent = id + " · " + data.human.find((r) => r.pair === id).gene;
-    b.dataset.pair = id;
-    b.onclick = () => human(id);
-    $("humanlinks").append(b);
-  }
-  human(ids.includes(initial) ? initial : ids[0]);
+  applyModel(initial);
+  initModels();
   $("app").hidden = false;
   $("loading").hidden = true;
   reset(
-    T.find((r) => r.pair === initial) || T.find((r) => r.pair === "D04.01"),
+    T.find((r) => r.pair === initial) || T.find((r) => r.pair === "E10.01"),
   );
   if (["screen", "human", "files"].includes(initial)) {
     $(initial).scrollIntoView();
@@ -1061,5 +947,5 @@ start().catch((e) => {
   console.error(e);
   $("loading").hidden = false;
   $("loading").textContent =
-    "Coverage could not load. Refresh the page or use the complete downloads below.";
+    "Coverage could not load. Refresh the page or use the downloads below.";
 });

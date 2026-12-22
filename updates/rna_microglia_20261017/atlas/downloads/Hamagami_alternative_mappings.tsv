@@ -1,0 +1,15 @@
+pair	ID	repeat	gene	status	TE_aligned_bp	TE_bp	midpoint_only_WT3	bin_only_WT3	midpoint_only_WT21	bin_only_WT21	midpoint_only_FAD	bin_only_FAD
+B05.01	B05	B1_Mus2	Vsir	Midpoint and TSS only. One or both full intervals fail	0	146	0.00753272459253	NA	0.00729421695135	NA	0.0087101331745	NA
+B05.02	B05	B1_Mus2	Psap	Midpoint and TSS only. One or both full intervals fail	0	146	0.0102668318926	NA	0.0101460049513	NA	0.0108332210017	NA
+B05.03	B05	B1_Mus2	Gm17455	Midpoint and regional sensitivity only. Full enhancer fails	0	146	0.0152872707174	0.00932065021467	0.0151780867761	0.00908171584562	0.0160896422546	0.00965278373285
+B05.04	B05	B1_Mus2	Ascc1	Midpoint and regional sensitivity only. Full enhancer fails	0	146	0.00768313525465	0.00747114095414	0.00621507165528	0.00600140005478	0.00682433284433	0.00671357151253
+B05.05	B05	B1_Mus2	Anapc16	Midpoint and regional sensitivity only. Full enhancer fails	0	146	0.00767489971913	0.00747114095414	0.00620647763181	0.00600140005478	0.00681597570153	0.00671357151253
+B05.06	B05	B1_Mus2	Ascc1	Midpoint and regional sensitivity only. Full enhancer fails	0	146	0.00765524445019	0.00747114095414	0.00618596876548	0.00600140005478	0.00679603163843	0.00671357151253
+B05.07	B05	B1_Mus2	Cdh23	Midpoint and TSS only. One or both full intervals fail	0	146	0.0668729849846	NA	0.0751123824474	NA	0.0691271539954	NA
+E02.02	E02	B3	Tor1aip2	Regional bin only. The full enhancer fails reciprocal mapping	0	189	NA	0.142953670754	NA	0.190458374714	NA	0.144569452041
+E02.04	E02	B3	Tor1aip1	Regional bin only. The full enhancer fails reciprocal mapping	0	189	NA	0.142953670754	NA	0.190458374714	NA	0.144569452041
+E03.01	E03	ERVB7_1-LTR_MM	Tor3a	Regional bin only. The full enhancer fails reciprocal mapping	0	330	NA	0.0395259967948	NA	0.0518911314422	NA	0.0495914437166
+E10.01	E10	L1MB3	Glul	Reciprocal full intervals and exact anchors	300	338	0.0325669158472	NA	0.0375950946784	NA	0.0356389955113	NA
+E10.02	E10	L1MB3	Mir8114	Reciprocal full intervals and exact anchors	300	338	0.0325668721597	NA	0.0375950627978	NA	0.0356389607781	NA
+E10.04	E10	L1MB3	Teddm2	Midpoint and TSS only. One or both full intervals fail	300	338	0.0301950443737	NA	0.0348679627755	NA	0.0342945385742	NA
+E10.05	E10	L1MB3	Zfp648	Reciprocal full intervals and exact anchors	300	338	0.0487612971089	NA	0.0520331495445	NA	0.0520294388935	NA
