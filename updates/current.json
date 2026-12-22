@@ -514,6 +514,120 @@
       "sha256": "459d85293124210fa51f4590a639ecd58a74b13969b2eeffdcb9af3e1248e785"
     },
     {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_152_SVG.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_152_SVG.zip",
+      "bytes": 1478290,
+      "sha256": "e0aa60cce53ef64469d864337f5f0cf391b267678d7e433ce7a58283ec583344"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_152_pairs.pdf",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_152_pairs.pdf",
+      "bytes": 2242022,
+      "sha256": "4df3c02c0655c2b8d7784aff5490a6ecb7e9605c9318b33a82f277dd3102bc7e"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_ABC.xlsx",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_ABC.xlsx",
+      "bytes": 160420,
+      "sha256": "77d2293e3a0cac8407e108dce5aca5b3806ae53d3178704bad57c43f8591c264"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_All_152_human_status.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_All_152_human_status.tsv",
+      "bytes": 26562,
+      "sha256": "1759e924d2b3a242e8cf9687989f410e1148a2fd292183294cad9cd653d8b28b"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_Distinct_bin_shortlist.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_Distinct_bin_shortlist.tsv",
+      "bytes": 4164,
+      "sha256": "857b710249edb48a234a5fab1c6fc262658c0671fa6ad50f48f1397c05478634"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_Mouse_and_human_152_pairs.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_Mouse_and_human_152_pairs.tsv",
+      "bytes": 37531,
+      "sha256": "26d318f7736a22b7ef711dfec7423a3ab9692d4931fc141abd545dd7ec1427d4"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_Pair_scores.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_Pair_scores.tsv",
+      "bytes": 104788,
+      "sha256": "d0a4993e7a4a2ae856dc4b3f8900531108ca92aa098f800a93ac0c944cf9aa3f"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_Paired_signal.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_Paired_signal.tsv",
+      "bytes": 51222,
+      "sha256": "280781d4a6841c089e96c3e9ba724f1e3ff5632a12e42a9fe2ad6f975735312e"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_Scored_pairs_with_checks.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_Scored_pairs_with_checks.tsv",
+      "bytes": 410981,
+      "sha256": "87de1c749e9c0ced59dbefd5244aa3d9d20d15b5d58559a6f54e5b555d5d93bc"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_bin_only_ABC.tsv",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_bin_only_ABC.tsv",
+      "bytes": 6516,
+      "sha256": "ed335e3b1eb183ba8a00e9a34cd7ba58417e336f12a3d593e063e823eea5727c"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_candidates_coverage.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_candidates_coverage.zip",
+      "bytes": 6397258,
+      "sha256": "517c368b3d13cf6ae65f3c3a30404335afdabfec0bf1a34a0cec2974e798f722"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_candidates_distance.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_candidates_distance.zip",
+      "bytes": 6397404,
+      "sha256": "460ae4e6f78c1b79c01db2a29c47660bce8d99d3a8e5b9adaf8c1f5818897a97"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_candidates_measured.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_candidates_measured.zip",
+      "bytes": 6403145,
+      "sha256": "b2b36f106d4f4c70e239a882dae600cd084c29e8c2f5e96c04832a8a9fb57ef0"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_methods.md",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_methods.md",
+      "bytes": 13477,
+      "sha256": "6f279af9b821733c979019a3146e20ca428ca8c5db550dad70b96f7f7ec63b6a"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_overview.pdf",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_overview.pdf",
+      "bytes": 172329,
+      "sha256": "65eb3448d62bd823c97c9ee5465e5a45916d1beb2980b8c2b83e12249a3aec82"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_results.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_results.zip",
+      "bytes": 5081613,
+      "sha256": "411cb9a77b5a04159d8277afa35fec8dc9fc71e1f816c3cf9d9cff1f3a16b790"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Hamagami_summary_SVG.zip",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Hamagami_summary_SVG.zip",
+      "bytes": 48843,
+      "sha256": "a679dff5189e5e5bc2db57dd4bb3ec161907f0b7a356ba48c5afff3f80f08b79"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Human_chr10_chr11_projection.pdf",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Human_chr10_chr11_projection.pdf",
+      "bytes": 123954,
+      "sha256": "2e40825fb22bee5e32e1342cf57399d304c5d8db1f3e34db549737177ecd9ffe"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/downloads/Human_chr10_chr11_projection.svg",
+      "path": "updates/rna_microglia_20261017/atlas/downloads/Human_chr10_chr11_projection.svg",
+      "bytes": 33388,
+      "sha256": "46b55f65722c0eb8dd86dd2e1bbf42c2c0be06a2ee186d31b9337f50e7be5934"
+    },
+    {
       "http_path": "/full_workflow_20261014/atlas_preview/downloads/IAPLTR3-int_RNA_ATAC_four_UMAP_scopes_five_groups.pdf",
       "path": "updates/rna_microglia_20261017/atlas/downloads/IAPLTR3-int_RNA_ATAC_four_UMAP_scopes_five_groups.pdf",
       "bytes": 1745264,
@@ -3460,10 +3574,34 @@
       "sha256": "2b1c7adbd7961df2b7b5f73fa687ed958cc12ff8dedfa56ec1b3ec3792b5fdae"
     },
     {
+      "http_path": "/full_workflow_20261014/atlas_preview/hamagami.css",
+      "path": "updates/rna_microglia_20261017/atlas/hamagami.css",
+      "bytes": 8727,
+      "sha256": "2af3098b943a66c05810f9919f410e1e4a602647e88df961d47c08dc67961a00"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/hamagami.html",
+      "path": "updates/rna_microglia_20261017/atlas/hamagami.html",
+      "bytes": 11524,
+      "sha256": "44d6aa67d7c4c05c2ee930f919d833a2d79119bddbe5cb3799a8dd87b9845d9c"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/hamagami.js",
+      "path": "updates/rna_microglia_20261017/atlas/hamagami.js",
+      "bytes": 29407,
+      "sha256": "cb6d3f56d1a46f874aabc2722392b6cbbca9dc3faadbf29a8a90f531c2300445"
+    },
+    {
+      "http_path": "/full_workflow_20261014/atlas_preview/hamagami.json",
+      "path": "updates/rna_microglia_20261017/atlas/hamagami.json",
+      "bytes": 1462839,
+      "sha256": "4ed08dd3750cce434d74bd8c8a563783f1ba102252949412932fb5f495add797"
+    },
+    {
       "http_path": "/full_workflow_20261014/atlas_preview/index.html",
       "path": "updates/rna_microglia_20261017/atlas/index.html",
-      "bytes": 219038,
-      "sha256": "c305fe96a18b4310980785c87b5e4957d9e78dd4feddfd7b139563eba63bf278"
+      "bytes": 220135,
+      "sha256": "189978a03d789dd2992644753fae999a7911012666a356572a0658634e000f0c"
     },
     {
       "path": "updates/rna_microglia_20261017/atlas/irescue_de.js",

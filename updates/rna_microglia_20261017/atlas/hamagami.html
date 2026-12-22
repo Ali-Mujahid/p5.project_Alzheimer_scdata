@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hamagami enhancer–promoter browser · Glial aging atlas</title>
+    <link rel="stylesheet" href="hamagami.css" />
+    <script defer src="vendor/jspdf.umd.min.js"></script>
+    <script defer src="hamagami.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="index.html#hamagami" class="home"
+          ><span>α</span> Glial aging atlas</a
+        ><a href="#screen">Pair table</a><a href="#human">Human Hi-C</a
+        ><a href="#files">Downloads</a>
+      </nav>
+    </header>
+    <main>
+      <div id="top" class="row heading">
+        <div>
+          <p class="eyebrow">
+            MOUSE MICROGLIA &nbsp; / &nbsp; mm10 &nbsp; / &nbsp; HAMAGAMI
+            CUT&amp;TAG
+          </p>
+          <h1>Enhancer–promoter coverage</h1>
+        </div>
+        <div class="stats">
+          <b>38</b> full enhancers <b>152</b> nominated pairs
+        </div>
+      </div>
+      <p class="notice" role="status" id="loading">Loading the 152 pairs…</p>
+      <div id="app" hidden>
+        <section class="chooser">
+          <div class="row selectors">
+            <label>Enhancer<select id="enh"></select></label>
+            <label>Paired promoter<select id="prom"></select></label>
+            <label class="grow"
+              >Search pairs<input
+                id="query"
+                type="search"
+                placeholder="Gene, repeat, pair ID or chromosome"
+            /></label>
+            <div class="steps">
+              <button id="prev" aria-label="Previous pair">←</button
+              ><span id="counter"></span
+              ><button id="next" aria-label="Next pair">→</button>
+            </div>
+          </div>
+          <div class="row filters">
+            <label
+              >ABC cutoff ≥<input
+                id="cut"
+                type="number"
+                step="any"
+                min="0"
+                max="1"
+                value="0.025"
+                list="thresholds" /></label
+            ><datalist id="thresholds">
+              <option value="0.016"></option>
+              <option value="0.020"></option>
+              <option value="0.025"></option>
+              <option value="0.050"></option>
+              <option value="0.100"></option>
+            </datalist>
+            <label
+              >Compare<select id="test">
+                <option value="any">Any primary profile</option>
+                <option value="all">All primary profiles</option>
+                <option value="five">All five profiles</option>
+                <option value="WT3">WT 3 mo</option>
+                <option value="WT21">WT 21 mo</option>
+                <option value="FAD">5xFAD</option>
+                <option value="FAD_neg">5xFAD · tdNeg</option>
+                <option value="FAD_pos">5xFAD · tdPos</option>
+              </select></label
+            >
+            <label
+              >Show<select id="filter">
+                <option value="any">All pairs</option>
+                <option value="pass">Passing only</option>
+                <option value="dist">Passing · distinct bins</option>
+                <option value="below">Below cutoff</option>
+                <option value="dam">DAM-enriched S3</option>
+              </select></label
+            >
+            <button id="reset">Clear filters</button
+            ><a id="count" href="#screen"></a>
+          </div>
+        </section>
+        <div class="layout">
+          <section class="panel">
+            <div class="row tools">
+              <strong id="current"></strong
+              ><button id="svg" class="accent">↓ SVG</button
+              ><button id="pdf" class="accent">↓ PDF</button
+              ><button id="fit" aria-pressed="false">Fit width</button
+              ><button
+                id="styleToggle"
+                aria-expanded="true"
+                aria-controls="editor"
+              >
+                Hide settings
+              </button>
+            </div>
+            <div id="figure"></div>
+            <div id="detail"></div>
+          </section>
+          <aside id="editor">
+            <div class="row split">
+              <h2>Track settings</h2>
+              <button id="defaults">Reset tracks</button>
+            </div>
+            <label
+              >Apply edits to<select id="scope">
+                <option value="both">Both windows</option>
+                <option value="0">Enhancer only</option>
+                <option value="1">Promoter only</option>
+              </select></label
+            >
+            <div id="options"></div>
+            <details id="annotations">
+              <summary>Interval colors and heights</summary>
+              <div id="anno"></div>
+            </details>
+            <p id="settingsNote">
+              Height is in pixels. Leave Y max blank for a shared scale within
+              each assay. Black ticks mark clipped peaks.
+            </p>
+          </aside>
+        </div>
+        <section id="screen">
+          <div class="row split">
+            <h2>Enhancer–promoter pairs</h2>
+            <a href="#top">Edit filters ↑</a>
+          </div>
+          <div id="totals"></div>
+          <div class="row tools batch">
+            <strong id="selected"></strong
+            ><button id="save">↓ Table (TSV)</button
+            ><button id="setsvg">↓ SVG set (ZIP)</button
+            ><button id="setpdf">↓ Combined PDF</button>
+          </div>
+          <p id="exportStatus" role="status"></p>
+          <div id="listing">
+            <table>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p>
+            Choose a row to inspect the pair. Teal scores meet the current
+            cutoff using the unrounded values. Exports follow the filters and
+            sort order. The cutoff is a screen for prioritization.
+          </p>
+        </section>
+      </div>
+      <section id="human">
+        <h2>Human Hi-C projected to mouse coordinates</h2>
+        <p>
+          Human chromosomes 10 and 11 yielded
+          <strong>no complete matching enhancer–promoter pair</strong>. Four B05
+          pairs share two 25 kb contact pixels on human chr10. Only 446 of 1,168
+          enhancer bases align, with no alignment of the 146 B1_Mus2 bases. No
+          pair qualifies on chr11.
+        </p>
+        <div class="row" id="humanlinks"></div>
+        <div id="humanvalues"></div>
+        <p>
+          The regional estimates combine mouse activity with human cortical
+          contacts. The comparison uses the same 115 or 116 projected candidates
+          out of 270 for both species. Human AD and mouse 5xFAD are different
+          cohorts. These estimates are excluded from the mouse screen above.
+        </p>
+        <a href="downloads/Human_chr10_chr11_projection.pdf"
+          >Projection figure (PDF)</a
+        >
+        ·
+        <a href="downloads/Human_chr10_chr11_projection.svg" download>SVG</a> ·
+        <a href="downloads/Hamagami_Mouse_and_human_152_pairs.tsv" download
+          >Combined results</a
+        >
+        ·
+        <a href="downloads/Hamagami_bin_only_ABC.tsv" download
+          >Regional estimates</a
+        >
+        ·
+        <a href="downloads/Hamagami_All_152_human_status.tsv" download
+          >Mapping status</a
+        >
+      </section>
+      <section id="files">
+        <h2>Download the complete results</h2>
+        <p>
+          These files contain the original figures and scores across all pairs.
+          Use the controls above for custom plots and filtered lists.
+        </p>
+        <div class="grid">
+          <div>
+            <h3>Coverage and summaries</h3>
+            <a href="downloads/Hamagami_152_pairs.pdf" download
+              >All 152 coverage plots · PDF</a
+            >
+            <a href="downloads/Hamagami_152_SVG.zip" download
+              >152 individual SVGs · ZIP</a
+            >
+            <a href="downloads/Hamagami_overview.pdf"
+              >Overview and profiles · PDF</a
+            >
+            <a href="downloads/Hamagami_summary_SVG.zip" download
+              >Summary figures · SVG ZIP</a
+            >
+          </div>
+          <div>
+            <h3>Scores and evidence</h3>
+            <a href="downloads/Hamagami_ABC.xlsx" download
+              >Editable workbook · Excel</a
+            >
+            <a href="downloads/Hamagami_Pair_scores.tsv" download
+              >All pair scores · TSV</a
+            >
+            <a href="downloads/Hamagami_Distinct_bin_shortlist.tsv" download
+              >25 stable pairs at 0.025 · TSV</a
+            >
+            <a href="downloads/Hamagami_Paired_signal.tsv" download
+              >Paired coverage · TSV</a
+            >
+            <a href="downloads/Hamagami_Scored_pairs_with_checks.tsv" download
+              >Score components and checks · TSV</a
+            >
+          </div>
+          <div>
+            <h3>Data and methods</h3>
+            <a href="downloads/Hamagami_results.zip" download
+              >Result tables and track values · ZIP</a
+            >
+            <a href="downloads/Hamagami_candidates_measured.zip" download
+              >Candidate scores, ATAC counts · ZIP</a
+            >
+            <a href="downloads/Hamagami_candidates_coverage.zip" download
+              >Candidate scores, ATAC density · ZIP</a
+            >
+            <a href="downloads/Hamagami_candidates_distance.zip" download
+              >Candidate scores, distance model · ZIP</a
+            >
+            <a href="downloads/Hamagami_methods.md" download
+              >Methods and QC · Markdown</a
+            >
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Reading the profiles</h2>
+        <p>
+          Each score belongs to a full Hamagami enhancer paired with a nominated
+          transcription start site (TSS). The selected TE body is shown
+          separately. TSS share is the contribution of the regulatory interval
+          containing the promoter start. The 152 pairs represent 142 unique TSS
+          coordinates and 136 gene symbols.
+        </p>
+        <p>
+          The three primary profiles use group-specific microglial ATAC and a
+          common six-month WT H3K27ac reference. For 5xFAD, the two additional
+          profiles replace H3K27ac with tdNeg or tdPos while keeping ATAC and
+          contact fixed. H3K4me1 provides context. High duplication and
+          single-run tracks limit interpretation of zeros.
+        </p>
+        <p>
+          Mouse snm3C contacts use 8-week microglia for WT 3 mo and as a proxy
+          for 5xFAD, and 18-month microglia for WT 21 mo. The 25 kb bins can
+          contain more than one candidate. A high score alone cannot establish
+          that the repeat drives regulation.
+        </p>
+        <a href="https://www.ebi.ac.uk/ena/browser/view/PRJEB101014"
+          >Hamagami CUT&amp;Tag</a
+        >
+        ·
+        <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE292803"
+          >Microglial snm3C</a
+        >
+        ·
+        <a href="https://www.nature.com/articles/s41597-023-01948-z"
+          >Human cortex Hi-C</a
+        >
+        ·
+        <a
+          href="https://abc-enhancer-gene-prediction.readthedocs.io/en/latest/usage/methods.html"
+          >ABC model</a
+        >
+      </section>
+    </main>
+  </body>
+</html>
